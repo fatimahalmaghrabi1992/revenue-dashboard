@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
+  color-scheme:light;
   --bg1:#e6f0e6; --bg2:#eef4ec;
   --dg:#0e6b57; --dg2:#0b5a4b; --lime:#8cc63f; --teal:#3b8f80;
   --ink:#12332b; --mut:#6f7f7a; --line:#dde7e1; --card:#fff;
@@ -188,7 +189,33 @@ body{background:linear-gradient(135deg,var(--bg1),var(--bg2));font-family:"IBM P
 .dt tbody tr:hover{background:#f7fbf8}
 .dt tfoot td{background:#e9f4ee;font-weight:700;color:var(--dg2)}
 .dt .bd{display:inline-block;color:#fff;font-weight:700;font-size:11.5px;border-radius:99px;padding:2px 10px}
-@media (max-width:900px){.dgrid{grid-template-columns:1fr}.dvh{padding:14px 16px;flex-wrap:wrap}.dvb{padding:16px}.ddn{flex-direction:column}}
+.dtabs{display:flex;gap:6px;background:#fff;border-radius:14px;padding:5px;box-shadow:0 1px 4px rgba(14,107,87,.08);justify-self:start}
+.dtabs button{font:inherit;font-size:14px;font-weight:600;color:#4b5d57;background:none;border:0;border-radius:10px;padding:8px 22px;cursor:pointer}
+.dtabs button:hover{background:#f1f7f3}
+.dtabs button.on{background:var(--dg);color:#fff}
+.spl{background:#fff;border-radius:18px;padding:18px 22px;box-shadow:0 1px 4px rgba(14,107,87,.08);display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:center}
+.sph h4{font-size:16px;font-weight:700;color:var(--dg2);margin-bottom:12px}
+.spb{display:flex;height:16px;border-radius:9px;overflow:hidden;background:var(--track);direction:rtl}
+.spb i{display:block;height:100%}.spb i+i{border-right:2px solid #fff}
+.spk{display:grid;gap:6px;margin-top:12px;font-size:13px;color:#31453f}
+.spk span{display:flex;align-items:center;gap:8px}
+.spk i{width:11px;height:11px;border-radius:3px}
+.spk b{margin-inline-start:auto;direction:ltr;color:var(--dg2)}
+.spc{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sc{font:inherit;text-align:right;color:inherit;border:1px solid color-mix(in srgb,var(--ec) 22%,#fff);background:linear-gradient(135deg,var(--et),#fff 70%);border-radius:16px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.sc::before{content:"";position:absolute;right:0;top:0;bottom:0;width:5px;background:var(--ec)}
+.sc:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(14,107,87,.14)}
+.sct{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sct span{font-size:15px;font-weight:700;color:var(--ec)}
+.sct em{font-style:normal;font-size:11px;color:var(--mut)}
+.scm{display:flex;align-items:center;gap:12px}
+.scm .sr{width:54px;height:54px;flex:none}
+.scm b{font-size:30px;font-weight:700;color:var(--dg2);direction:ltr;display:flex;align-items:baseline;gap:4px;line-height:1.1}
+.scm b .sar{font-size:.5em}.scm b i.mn{font-size:.42em;font-style:normal;font-weight:500}
+.scr{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+.scr div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:rgba(255,255,255,.75);border:1px solid #eef3f0;border-radius:8px;padding:5px 10px;font-size:12px;color:#4b5d57}
+.scr b{direction:ltr;color:var(--ink);white-space:nowrap}
+@media (max-width:900px){.dgrid{grid-template-columns:1fr}.spl{grid-template-columns:1fr}.spc{grid-template-columns:1fr}.dvh{padding:14px 16px;flex-wrap:wrap}.dvb{padding:16px}.ddn{flex-direction:column}}
 
 /* ===== القسم 2: التغطيات ===== */
 .opx{display:grid;grid-template-columns:1fr 1fr;gap:26px;padding:16px 20px 26px;position:relative}
@@ -1627,7 +1654,7 @@ function compDrill(k){
       {t:'التحصيل الشهري · '+c.y+(c.hp?' مقارنة بـ '+c.py:''),w:1,lg:LG([{n:String(c.y),c:C.c}].concat(c.MP?[{n:String(c.py),c:'#c3cec9'}]:[])),
         body:chartCols({w:1240,h:270,cats:MONTHS,series:[{c:C.c,v:mv,lbl:1}].concat(c.MP?[{c:'#c3cec9',v:c.MP.map(m=>m[k]/1e6)}]:[]),vl:v=>v.toFixed(1)})},
       {t:'حسب البند الرئيسي',s:'مليون ﷼ · وحصته من البند',body:chartH({c:C.c,rows:ITEMS.map((it,i)=>({n:it.n,v:c.I[i][k]/1e6,s:k==='cc'?P(c.I[i].cr):P(div(c.I[i][k],c.I[i].coll)*100)})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v),fmt:v=>v.toFixed(2)})},
-      {t:'حسب البلدية',s:'مليون ﷼ · '+fm(c.E[ENT.findIndex(e=>e.am)][k])+' للأمانة',body:chartH({c:C.c,rh:24,rows:munis(c).map(z=>({n:z.e.n,v:z.x[k]/1e6})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v),fmt:v=>v.toFixed(2)})}
+      {mu:1,t:'حسب البلدية',s:'مليون ﷼ · '+fm(c.E[ENT.findIndex(e=>e.am)][k])+' للأمانة',body:chartH({c:C.c,rh:24,rows:munis(c).map(z=>({n:z.e.n,v:z.x[k]/1e6})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v),fmt:v=>v.toFixed(2)})}
     ]};
 }
 function tgtDrill(kind){
@@ -1678,7 +1705,7 @@ const DRILL={
           body:chartCols({w:1240,h:270,cats:MONTHS,stack:true,series:[{c:'#3b8f80',v:c.M.map(m=>m.cd/1e6)},{c:'#d29f22',v:c.M.map(m=>m.ceD/1e6)}],lines:c.MP?[{c:'#9aa8a3',dash:1,v:c.MP.map(m=>(m.cd+m.ceD)/1e6)}]:[],tot:v=>v.toFixed(1)})},
         {t:'رصيد المديونيات أول السنة',body:donutD([{n:'مسدد من فواتير سابقة',v:D.A.cd,c:'#3b8f80'},{n:'تنفيذ قضائي',v:D.A.ceD,c:'#d29f22'},{n:'المتبقي غير المحصّل',v:rem,c:'#dfe6e3'}],D.p===null?'—':P(D.p),'محقق')},
         {t:'المحصّل من المديونيات حسب البند',s:'مليون ﷼',body:chartH({c:'#3b8f80',rows:ITEMS.map((it,i)=>({n:it.n,v:(c.I[i].cd+c.I[i].ceD)/1e6})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v),fmt:v=>v.toFixed(2)})},
-        {t:'المحصّل من المديونيات حسب البلدية',s:'مليون ﷼ · '+fm(c.E[ENT.findIndex(e=>e.am)].cd+c.E[ENT.findIndex(e=>e.am)].ceD)+' للأمانة',w:1,body:chartH({w:1240,lab:240,rh:24,c:'#d29f22',rows:munis(c).map(z=>({n:z.e.n,v:(z.x.cd+z.x.ceD)/1e6})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v),fmt:v=>v.toFixed(2)})}
+        {mu:1,t:'المحصّل من المديونيات حسب البلدية',s:'مليون ﷼ · '+fm(c.E[ENT.findIndex(e=>e.am)].cd+c.E[ENT.findIndex(e=>e.am)].ceD)+' للأمانة',w:1,body:chartH({w:1240,lab:240,rh:24,c:'#d29f22',rows:munis(c).map(z=>({n:z.e.n,v:(z.x.cd+z.x.ceD)/1e6})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v),fmt:v=>v.toFixed(2)})}
       ]}; },
   cov:()=>{ const y=CY(), M=aggBy(CVO({y}),r=>r.m-1,12), rv=M.map(m=>m.b/1e6), ex=MONTHS.map((x,i)=>expenses({y,qq:'',mo:i+1})/1e6), bAnn=budget({y,qq:'',mo:''})/1e6;
     const b=agg(CVO({y})).b, bd=budget({y}), e=expenses({y}), cv=div(b,bd)*100, hp=YEARS.includes(y-1), cvp=hp?div(agg(CVO({y:y-1})).b,budget({y:y-1}))*100:null;
@@ -1696,11 +1723,45 @@ const DRILL={
       ]}; }
 };
 let DKEY=null;
-function openDrill(key){
-  const I=INFO[key]; DKEY=key; $('tp').hidden=true;
-  const S2=DRILL[key]();
-  $('dvT').textContent=I.t; $('dvS').textContent='الفترة: '+perLabel()+' · '+scope();
-  $('dvB').innerHTML=`<div class="dks">${S2.kpis.join('')}</div><div class="dgrid">${S2.panels.map(p=>`<div class="dp${p.w?' w':''}"><div class="dph"><h4>${p.t}</h4>${p.s?`<small>${escS(p.s)}</small>`:''}</div>${p.lg||''}${p.body}</div>`).join('')}</div>`;
+/* ===== تقسيم شاشة التفاصيل: الأمانة مقابل البلديات ===== */
+const EN2=[{k:0,n:'الأمانة',c:'#0e6b57',t:'#e4f1ee'},{k:1,n:'البلديات التابعة',c:'#7fb236',t:'#eef6e2'}];
+const sgn=v=>(v>=0?'+':'−')+fm(Math.abs(v));
+/* لكل مؤشر: القيمة الرئيسية (big) + سطور، وقيمة المقارنة (sh) لشريط الحصة */
+const SPLIT={
+  tot:o=>{const A=agg(o); return {big:mil(A.coll),sh:A.coll,rows:[['المفوتر',fm(A.b)+' م'],['نسبة التحصيل',P(A.cr)],['من فواتير أعوام سابقة',fm(A.cd+A.ceD)+' م'],['غير المحصّل',fm(A.un)+' م']]};},
+  c1:o=>{const A=agg(o); return {big:mil(A.cc),sh:A.cc,rows:[['منه الرسم البلدي',fm(A.fe)+' م'],['نسبة التحصيل',P(A.cr)],['مفوتر 2026',fm(A.b0)+' م'],['غير المحصّل',fm(A.un)+' م']]};},
+  c2:o=>{const A=agg(o); return {big:mil(A.cd),sh:A.cd,rows:[['الحصة من محصّل الجهة',P(div(A.cd,A.coll)*100)],['إجمالي محصّل الجهة',fm(A.coll)+' م']]};},
+  c3:o=>{const A=agg(o); return {big:mil(A.ceY),sh:A.ceY,rows:[['الحصة من محصّل الجهة',P(div(A.ceY,A.coll)*100)],['إجمالي التنفيذ القضائي',fm(A.ce)+' م']]};},
+  c4:o=>{const A=agg(o); return {big:mil(A.ceD),sh:A.ceD,rows:[['الحصة من محصّل الجهة',P(div(A.ceD,A.coll)*100)],['إجمالي التنفيذ القضائي',fm(A.ce)+' م']]};},
+  gauge:o=>{const A=agg(o), t=target('mof',o); return {big:t?P(A.coll/t*100,2):'—',sh:A.coll,ring:t?A.coll/t*100:0,rows:[['المحصّل',fm(A.coll)+' م'],['مقدر وزارة المالية',t?fm(t)+' م':'—'],[t&&A.coll>t?'الفائض عن المقدر':'المتبقي',t?sgn(A.coll-t)+' م':'—']]};},
+  bt:o=>{const A=agg(o), t=target('mom',o); return {big:t?P(A.b/t*100):'—',sh:A.b,ring:t?A.b/t*100:0,rows:[['المفوتر',fm(A.b)+' م'],['مستهدف الإسكان',t?fm(t)+' م':'—'],[t&&A.b>t?'الفائض عن المستهدف':'المتبقي',t?sgn(A.b-t)+' م':'—']]};},
+  dr:o=>{const D=debtAch(CY(),o); return {big:D.p===null?'—':P(D.p),sh:D.num,ring:D.p||0,rows:[['مسدد من فواتير سابقة',fm(D.A.cd)+' م'],['تنفيذ قضائي (سابقة)',fm(D.A.ceD)+' م'],['المديونيات القائمة',D.K===null?'—':fm(D.K)+' م'],['رصيد أول السنة',D.ob===null?'—':fm(D.ob)+' م']]};},
+  cov:o=>{const y=CY(), oo=CVO(Object.assign({},o,{y})), b=agg(oo).b, bd=budget(oo), ex=expenses(oo), cv=div(b,bd)*100;
+    return {big:P(cv,0),sh:b,ring:cv,rows:[['الإيرادات المفوترة',fm(b)+' م'],['الميزانية للفترة',fm(bd)+' م'],['المصروفات الفعلية',fm(ex)+' م'],['الفائض / العجز',sgn(b-ex)+' م']]};}
+};
+function splitHTML(key){
+  const f=SPLIT[key]; if(!f) return '';
+  const base=EXO(), V=EN2.map(e=>({e,...f(Object.assign({},base,{e:e.k,b:''}))})), T=V.reduce((s,x)=>s+Math.max(0,x.sh),0);
+  const ring=(p,c)=>{const v=Math.max(0,Math.min(100,p)); return `<svg viewBox="0 0 64 64" class="sr"><circle cx="32" cy="32" r="26" fill="none" stroke="#e6ece9" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="${v} 100" transform="rotate(-90 32 32)"/></svg>`;};
+  return `<div class="spl">
+    <div class="sph"><h4>الأمانة مقابل البلديات</h4><div class="spb">${V.map(x=>`<i style="width:${div(Math.max(0,x.sh),T)*100}%;background:${x.e.c}"></i>`).join('')}</div>
+      <div class="spk">${V.map(x=>`<span><i style="background:${x.e.c}"></i>${x.e.n} <b>${P(div(Math.max(0,x.sh),T)*100)}</b></span>`).join('')}</div></div>
+    <div class="spc">${V.map(x=>`<button type="button" class="sc" data-ent="${x.e.k}" style="--ec:${x.e.c};--et:${x.e.t}">
+      <div class="sct"><span>${x.e.n}</span><em>عرض تفاصيل ${x.e.k===0?'الأمانة':'البلديات'} ←</em></div>
+      <div class="scm">${x.ring!==undefined?ring(x.ring,x.e.c):''}<b>${x.big}</b></div>
+      <div class="scr">${x.rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div></button>`).join('')}</div></div>`;
+}
+let DENT='';
+function openDrill(key,ent){
+  const I=INFO[key]; DKEY=key; DENT=(ent===0||ent===1)?ent:''; $('tp').hidden=true;
+  const sv={e:F.e,b:F.b}; if(DENT!==''){ F.e=DENT; F.b=''; }
+  let S2; try{ S2=DRILL[key](); } finally { F.e=sv.e; F.b=sv.b; }
+  const panels=S2.panels.filter(p=>!(DENT===0&&p.mu));
+  const en=DENT===''?'':' — '+EN2[DENT].n;
+  $('dvT').textContent=I.t+en; $('dvS').textContent='الفترة: '+perLabel()+(DENT===''?' · '+scope():' · '+EN2[DENT].n);
+  const tabs=key==='ent'?'':`<div class="dtabs">${[['','الكل'],[0,'الأمانة'],[1,'البلديات']].map(([k,n])=>`<button type="button" data-ent="${k}" class="${String(k)===String(DENT)?'on':''}">${n}</button>`).join('')}</div>`;
+  $('dvB').innerHTML=tabs+(DENT===''?splitHTML(key):'')+`<div class="dks">${S2.kpis.join('')}</div><div class="dgrid">${panels.map(p=>`<div class="dp${p.w?' w':''}"><div class="dph"><h4>${p.t}</h4>${p.s?`<small>${escS(p.s)}</small>`:''}</div>${p.lg||''}${p.body}</div>`).join('')}</div>`;
+  $('dvB').querySelectorAll('[data-ent]').forEach(b=>b.onclick=()=>{const v=b.dataset.ent; openDrill(key,v===''?'':+v);});
   $('dv').hidden=false; $('dv').scrollTop=0; document.documentElement.style.overflow='hidden';
 }
 function closeDrill(){ $('dv').hidden=true; DKEY=null; document.documentElement.style.overflow=''; }
