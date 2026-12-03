@@ -374,7 +374,10 @@ body{background:linear-gradient(135deg,var(--bg1),var(--bg2));font-family:"IBM P
 /* top/low box */
 .tb h2{font-size:15px;display:flex;align-items:baseline;gap:6px;margin-bottom:8px}
 .tb h2 small{font-size:11px;color:var(--mut);font-weight:400}
-.tbh,.tbr{display:grid;grid-template-columns:126px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.tbh,.tbr{display:grid;grid-template-columns:112px 62px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.tbh .cr{text-align:center;color:var(--dg2)}
+.tbr .rt{justify-self:center;font-size:11px;font-weight:700;color:#fff;border-radius:99px;padding:1px 8px;direction:ltr}
+.tbr .c.one small{color:#9aa8a3}.tbr .c.one b{display:none}
 .tbh{font-size:11px;font-weight:600;padding:0 2px 5px;border-bottom:1px solid var(--line)}
 .tbh .hi{color:var(--ok)} .tbh .lo{color:var(--bad)}
 .tbr{padding:1px 2px;border-bottom:1px solid #eef3f0;height:27px}
@@ -671,8 +674,8 @@ button.f{cursor:pointer;flex:none}
         <svg id="mline" viewBox="0 0 424 178"></svg><div class="src">المصدر: سداد - داشبورد الإيرادات</div>
       </div>
       <div class="card tb" data-i="top">
-        <h2>أعلى وأقل تحصيل <small>حسب البند</small><span class="inf in" title="طريقة الحساب">!</span></h2>
-        <div class="tbh"><span>البند الرئيسي</span><span class="hi">▲ الأعلى تحصيلاً</span><span class="lo">▼ الأقل تحصيلاً</span></div>
+        <h2>أعلى وأقل إيراد <small>حسب البند الفرعي</small><span class="inf in" title="طريقة الحساب">!</span></h2>
+        <div class="tbh"><span>البند الرئيسي</span><span class="cr">التحصيل</span><span class="hi">▲ الأعلى إيرادًا</span><span class="lo">▼ الأقل إيرادًا</span></div>
         <div id="tb"></div><div class="src">المصدر: سداد - داشبورد الإيرادات</div>
       </div>
     </div>
@@ -1311,13 +1314,14 @@ function drawTop(){
   ITEMS.forEach((it,ii)=>{ if(F.m!==''&&ii!==F.m) return;
     const v=it.subs.map((s,si)=>({n:s[0],si,v:agg(EXO(),r=>r.i===ii&&r.s===si).coll})).filter((x)=>F.s===''||x.si===F.s);
     if(!v.some(x=>x.v>0)) return;
-    v.sort((a,b)=>b.v-a.v); rows.push({n:it.n,ii,hi:v[0],lo:v[v.length-1],all:v});
+    v.sort((a,b)=>b.v-a.v); rows.push({n:it.n,ii,hi:v[0],lo:v[v.length-1],all:v,cr:agg(EXO(),r=>r.i===ii).cr});
   });
   TOP_D=rows;
   $('tb').innerHTML=rows.length?rows.map((r,i)=>`
     <div class="tbr" data-x="top:${i}"><span class="n" title="${r.n}">${r.n}</span>
+      <span class="rt" style="background:${bandC(r.cr)}" title="نسبة تحصيل البند الرئيسي">${P(r.cr)}</span>
       <div class="c hi"><small title="${r.hi.n}">${r.hi.n}</small><b>${f0(r.hi.v)}</b></div>
-      <div class="c lo"><small title="${r.lo.n}">${r.lo.n}</small><b>${f0(r.lo.v)}</b></div>
+      ${r.all.length>1?`<div class="c lo"><small title="${r.lo.n}">${r.lo.n}</small><b>${f0(r.lo.v)}</b></div>`:'<div class="c lo one"><small>بند فرعي واحد</small><b></b></div>'}
     </div>`).join(''):'<div style="padding:30px 0;text-align:center;font-size:12px;color:#6f7f7a">لا توجد بيانات مطابقة للفلاتر</div>';
 }
 
@@ -1405,10 +1409,10 @@ const INFO={
     live:()=>{const y=CY(), mom=SRC==='mom', m=mom?'الإيرادات المفوترة':'الإيرادات المحصّلة', v=a=>mom?a.b:a.coll, T=target(SRC,{y}), V=v(agg({y})), VP=YEARS.includes(y-1)?v(agg({y:y-1})):null;
       return [['مصدر المستهدف',mom?'وزارة البلديات والإسكان':'وزارة المالية'],['المستهدف السنوي '+y,T?S(T):'—'],[m+' '+y,S(V)],[m+' '+(y-1),VP===null?'—':S(VP)],['نسبة النمو',VP?((V/VP-1)*100>=0?'+':'')+P((V/VP-1)*100):'—'],['نسبة التحقيق',T?P(V/T*100):'—',1]];},
     note:()=>'اضغط على أي عمود لعرض تفاصيل البند.', src:'الإيرادات'},
-  top:{tag:'رسم بياني',t:'أعلى وأقل تحصيل حسب البند',
-    d:['يعرض أمام كل بند رئيسي البند الفرعي الأعلى تحصيلًا (بالأخضر) والأقل تحصيلًا (بالأحمر) مع قيمة الإيرادات المحصّلة بـ﷼. وعند اختيار بند رئيسي من الفلاتر يقتصر العرض عليه.'],
-    f:[EQ('تحصيل البند الفرعي','مجموع الإيرادات المحصّلة للبند الفرعي خلال فترة القياس'),'ثم يُحدد الأعلى والأقل تحصيلًا داخل كل بند رئيسي.'],
-    live:()=>TOP_D.map(r=>[r.n,'▲ '+r.hi.n+' '+f0(r.hi.v)+'  |  ▼ '+r.lo.n+' '+f0(r.lo.v)]),
+  top:{tag:'رسم بياني',t:'أعلى وأقل إيراد حسب البند الفرعي',
+    d:['يعرض أمام كل بند رئيسي نسبة تحصيله، والبند الفرعي الأعلى إيرادًا (بالأخضر) والأقل إيرادًا (بالأحمر) مع قيمة المحصّل بـ﷼. الترتيب حسب المبلغ لا حسب النسبة، لأن الأعلى إيرادًا ليس بالضرورة الأعلى نسبة تحصيل.','نسبة التحصيل على مستوى البند الرئيسي من بطاقة الإيرادات؛ ونسبة كل بند فرعي تحتاج بيانات الفواتير حسب البند الفرعي. وعند اختيار بند رئيسي من الفلاتر يقتصر العرض عليه.'],
+    f:[EQ('إيراد البند الفرعي','مجموع الإيرادات المحصّلة للبند الفرعي خلال فترة القياس'),FR('نسبة تحصيل البند الرئيسي','محصّل 2026 + الرسم البلدي','محصّل 2026 + الرسم البلدي + غير المحصّل'),'ثم يُحدد الأعلى والأقل إيرادًا داخل كل بند رئيسي.'],
+    live:()=>TOP_D.map(r=>[r.n+' · التحصيل '+P(r.cr),'▲ '+r.hi.n+' '+f0(r.hi.v)+(r.all.length>1?'  |  ▼ '+r.lo.n+' '+f0(r.lo.v):'')]),
     note:()=>'اضغط على أي صف لعرض جميع البنود الفرعية والشهر الأعلى تحصيلًا لكل منها.', src:'الإيرادات'},
   cov:{tag:'بطاقة مؤشر',t:'معدل تغطية النفقات التشغيلية',
     d:['يعرض مدى تغطية الإيرادات المفوترة للميزانية التشغيلية السنوية المعتمدة؛ وبلوغ 100% يعني أن الإيرادات المفوترة تساوي الميزانية. وتوضح الشارة التغير عن العام السابق.'],
