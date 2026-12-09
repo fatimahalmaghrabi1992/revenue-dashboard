@@ -514,6 +514,10 @@ button.f{cursor:pointer;flex:none}
 .note.bad{background:#fdeceb;border-color:#f3c2be;color:#8a2a24}
 .sel{border:2px solid var(--lime);border-radius:14px;padding:10px 14px;background:#fbfdf8}
 .sel h4{margin-bottom:8px}
+.srcs{display:grid;gap:6px}
+.srcs div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;background:#f4f8f6;border-radius:9px;padding:8px 12px;font-size:13px}
+.srcs b{color:var(--dg2);white-space:nowrap}
+.srcs span{color:#4b5d57;text-align:left}
 .tofx{font:inherit;font-size:13px;font-weight:600;color:var(--dg2);background:#f1f7f3;border:1px dashed #9cc9b8;border-radius:10px;padding:8px 14px;cursor:pointer;justify-self:start}
 .tofx b{display:inline-flex;width:18px;height:18px;border-radius:50%;background:var(--dg);color:#fff;align-items:center;justify-content:center;font-size:11px;margin-inline-end:6px}
 .tofx:hover{background:#e3f0ea}
@@ -648,7 +652,7 @@ button.f{cursor:pointer;flex:none}
         <div class="lgd lgrow"><span><i class="ds"></i>المستهدف 100%</span></div></div>
       <svg id="cov" viewBox="0 0 400 196"></svg>
     </div>
-    <div class="src">المصدر: سداد - داشبورد الإيرادات + منصة اعتماد</div>
+    <div class="src">المصدر: مكين (بلدي) + داش بورد الإيرادات (الأمانة) + منصة اعتماد</div>
   </div>
   </div>
 
@@ -663,7 +667,7 @@ button.f{cursor:pointer;flex:none}
       <div class="stats" id="stats"></div>
       <div style="position:relative"><svg id="perf" viewBox="0 0 916 330"></svg><div class="nores" id="perfNo">لا توجد بيانات مطابقة للفلاتر</div></div>
       <div class="legend" id="perfLg"></div>
-      <div class="src">المصدر: سداد - داشبورد الإيرادات</div>
+      <div class="src">المصدر: مكين (بلدي) + داش بورد الإيرادات (الأمانة)</div>
     </div>
     <div class="col2">
       <div class="card" data-i="qtr">
@@ -672,12 +676,12 @@ button.f{cursor:pointer;flex:none}
             <div class="seg" id="qSeg" style="white-space:nowrap;flex:none;font-size:10.5px"><span class="on" data-k="c" style="padding:4px 8px">التحصيل</span><span data-k="b" style="padding:4px 8px">المفوتر من المستهدف</span><span data-k="d" style="padding:4px 8px">المديونية</span></div></div>
           <div class="mlg lgrow" id="qLg"></div>
         </div>
-        <svg id="mline" viewBox="0 0 424 178"></svg><div class="src">المصدر: سداد - داشبورد الإيرادات</div>
+        <svg id="mline" viewBox="0 0 424 178"></svg><div class="src">المصدر: مكين (بلدي) + داش بورد الإيرادات (الأمانة)</div>
       </div>
       <div class="card tb" data-i="top">
         <h2>أعلى وأقل إيراد <small>حسب البند الفرعي</small><span class="inf in" title="طريقة الحساب">!</span></h2>
         <div class="tbh"><span>البند الرئيسي</span><span class="cr">التحصيل</span><span class="hi">▲ الأعلى إيرادًا</span><span class="lo">▼ الأقل إيرادًا</span></div>
-        <div id="tb"></div><div class="src">المصدر: سداد - داشبورد الإيرادات</div>
+        <div id="tb"></div><div class="src">المصدر: مكين (بلدي) + داش بورد الإيرادات (الأمانة)</div>
       </div>
     </div>
   </div>
@@ -1481,6 +1485,17 @@ const fmtV=v=>{const t=String(v), ar=/[\u0621-\u064A]/.test(t);
   return `<b dir="${ar?'rtl':'ltr'}" style="direction:${ar?'rtl':'ltr'};white-space:normal;text-align:left">${h}</b>`;};
 function rowsHTML(rows){return '<div class="lv">'+rows.map(r=>`<div${r[2]?' class="tot"':''}><span>${esc(r[0])}</span>${fmtV(r[1])}</div>`).join('')+'</div>';}
 const val=(x)=>typeof x==='function'?x():x;
+/* مصادر البيانات في نافذة «!» */
+const SRCS={
+  b:['مفوتر بلدي','مكين'],
+  a:['مفوتر الأمانة','داش بورد الإيرادات'],
+  x:['التنفيذ القضائي','سند، إيفاء، المحوّل لحساب الأمانة'],
+  d:['المديونيات القائمة','ملف المديونيات: مكين (بلدي) + داش بورد الإيرادات (الأمانة)'],
+  e:['الميزانية والمصروفات','منصة اعتماد (تقديرية حاليًا)']};
+const SRC_OF={tot:'bax',ent:'bax',c1:'ba',c2:'ba',c3:'x',c4:'x',gauge:'bax',bt:'bax',dr:'dx',perf:'bax',top:'ba',qtr:'badx',
+  cov:'bae',cov2:'bae',rev:'bae',covc:'bae',filters:'bax'};
+function srcList(key){ const k=SRC_OF[key]; if(!k) return '';
+  return `<div class="sec"><h4>المصادر</h4><div class="srcs">${[...k].map(c=>`<div><b>${SRCS[c][0]}</b><span>${SRCS[c][1]}</span></div>`).join('')}</div></div>`; }
 let CUR=null;
 /* وضعان: «det» التفاصيل والقيم عند الضغط على المؤشر · «fx» الوصف وطريقة الحساب عند الضغط على ! */
 function openInfo(key,ex,mode){
@@ -1497,7 +1512,7 @@ function openInfo(key,ex,mode){
     h+=`<div class="sec"><h4>الوصف</h4>${val(I.d).map(p=>`<p>${escS(p)}</p>`).join('')}</div>`;
     h+=`<div class="sec"><h4>طريقة الحساب</h4><div class="fx">${val(I.f).map(p=>typeof p!=='object'?`<p class="fn">${escS(p)}</p>`:p.e?`<div class="eq"><span class="nm">${esc(p.k)}</span><span>=</span><span class="ex">${escS(p.e)}</span></div>`:`<div class="eq"><span class="nm">${esc(p.k)}</span><span>=</span><span class="fr"><span class="nu"><i>البسط</i>${escS(p.n)}</span><span class="de"><i>المقام</i>${escS(p.d)}</span></span>${p.m?`<span class="mx">${p.m}</span>`:''}</div>`).join('')}</div></div>`;
     if(n) h+=`<div class="note${n[0]==='!'?' bad':''}">${esc(n.replace(/^!/,''))}</div>`;
-    if(I.src) h+=`<div class="mf">المصدر: ${esc(I.src).replace(/^الإيرادات/,'الإيرادات (مؤتمت)')}</div>`;
+    { const L=srcList(CUR.key); if(L) h+=L; else if(I.src) h+=`<div class="mf">المصدر: ${esc(I.src)}</div>`; }
   }
   $('mB').innerHTML=h; $('ov').hidden=false; $('mB').parentElement.scrollTop=0; $('mX').focus();
   const tf=$('toFx'); if(tf) tf.onclick=()=>openInfo(CUR.key,null,'fx');
