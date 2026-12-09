@@ -1060,7 +1060,10 @@ function scopeText(){
 function EXO(){ return (DS.size||PS.size)?{}:{y:CY()}; }
 function perLabel(){ if(DS.size) return 'الإنشاء: '+sumSet(DS)+(PS.size?' · الدفع: '+sumSet(PS):''); if(PS.size) return 'الدفع: '+sumSet(PS); return CY()===2026?PERIOD_TXT:'سنة '+CY(); }
 /* المحصّل والمفوتر لكل جهة في مرور واحد */
-function aggEnt(o){ return aggBy(o,r=>r.e,ENT.length); }
+/* المحصّل حسب الجهة: بدون الرسم البلدي والضريبة وأجور شركة علم (البند الفرعي في الإيرادات المختلفة) */
+const ELM=r=>r.i===6&&r.s===3;
+function aggEnt(o){ const E=aggBy(o,r=>r.e,ENT.length), M=aggBy(o,r=>r.e,ENT.length,ELM);
+  E.forEach((x,i)=>{ x.gross=x.coll; x.elm=M[i].coll-M[i].fe; x.coll=x.coll-x.fe-x.elm; }); return E; }
 /* نسبة المحقق من المديونيات: المسدد خلال السنة من فواتير سابقة ÷ رصيد المديونيات أول السنة */
 function debtAch(y,o){
   const A=agg(o||{y}), K=y===2026?debtOut(o):null;
@@ -1542,10 +1545,10 @@ Object.assign(INFO,{
     live:()=>{const A=agg(EXO()); return [['الفترة',perLabel()],['محصّل فواتير السنة',S(A.cc)],['+ محصّل المديونيات',S(A.cd)],['+ التنفيذ القضائي — فواتير السنة',S(A.ceY)],['+ التنفيذ القضائي — مديونيات سابقة',S(A.ceD)],['= إجمالي المحصّل',S(A.coll),1],['الإيرادات المفوترة',S(A.b)],['غير المحصّل',S(A.un)],['نسبة التحصيل',P(A.cr),1]];},
     src:'الإيرادات + البنك المركزي + تبليغ الوزارة لتحصيل إيفاء'},
   ent:{tag:'الملخص التنفيذي',t:'المحصّل حسب الجهة',
-    d:['يوزع إجمالي المحصّل بين الأمانة والبلديات، ويعرض البلدية الأعلى تحصيلًا. تفاصيل كل بلدية مرتبة من الأعلى تحصيلًا أدناه.',T_PERIOD],
-    f:[FR('حصة الجهة','المحصّل للجهة','إجمالي المحصّل'),FR('نسبة التحصيل للبلدية','المحصّل للبلدية','المفوتر للبلدية')],
+    d:['صافي الإيرادات دون الرسوم والضريبة: المحصّل لكل جهة بدون الرسم البلدي 15% وضريبة القيمة المضافة وأجور الخدمات الإلكترونية (شركة علم).','يوزع صافي المحصّل بين الأمانة والبلديات، ويعرض البلدية الأعلى تحصيلًا. وتفاصيل كل بلدية مرتبة من الأعلى تحصيلًا.',T_PERIOD],
+    f:[EQ('صافي المحصّل للجهة','إجمالي المحصّل − الرسم البلدي 15% − الضريبة − أجور شركة علم'),FR('حصة الجهة','صافي المحصّل للجهة','صافي المحصّل للأمانة والبلديات'),FR('نسبة التحصيل للبلدية','المحصّل للبلدية','المفوتر للبلدية')],
     live:()=>{const E=ENT_D.map((x,i)=>({n:ENT[i].n,...x})).filter(x=>x.b>0||x.coll>0).sort((a,b)=>b.coll-a.coll);
-      return E.map(x=>[x.n,f2(x.coll/1e6)+' مليون ﷼  · التحصيل '+P(x.cr)]);}, src:'الإيرادات'},
+      return E.map(x=>[x.n,f2(x.coll/1e6)+' مليون ﷼  · التحصيل '+P(x.cr)]);}, note:()=>'أجور شركة علم مقدّرة من حصة بندها الفرعي داخل الإيرادات المختلفة، لأن البطاقة لا تفصلها.', src:'الإيرادات'},
   c1:{tag:'الملخص التنفيذي',t:'محصّل السنة من فواتير السنة',
     d:['المبالغ المحصّلة من فواتير صدرت وحُصّلت في السنة نفسها، شاملة الرسم البلدي 15% (كما في بطاقة الإيرادات الشهرية).',T_PERIOD],
     f:[FR('نسبة التحصيل','محصّل 2026 + الرسم البلدي 15%','محصّل 2026 + الرسم البلدي + غير المحصّل من فواتير 2026')],
@@ -1597,9 +1600,9 @@ DETAIL.perf=i=>{const d=PERF_D[i]; if(!d) return null; const y=CY(), rows=[];
 /* ======================================================================
    شاشة التفاصيل الموسّعة — تُفتح بالضغط على المؤشر (والمعادلات من علامة !)
    ====================================================================== */
-function aggBy(o,kf,n){
+function aggBy(o,kf,n,extra){
   const out=Array.from({length:n},()=>({b0:0,ccn:0,fe:0,cd:0,ce:0,ceY:0,ceD:0}));
-  for(const r of ROWS){ const w=match(r,o); if(!w) continue; const p=part(r,o); if(!p) continue;
+  for(const r of ROWS){ if(extra&&!extra(r)) continue; const w=match(r,o); if(!w) continue; const p=part(r,o); if(!p) continue;
     const x=out[kf(r)]; if(!x) continue; const wp=w*pW(r.pk), ce=p.ce*wp;
     x.b0+=p.b*w; x.ccn+=p.cc*wp; x.fe+=p.fe*wp*feK(r,o); x.cd+=p.cd*wp; x.ce+=ce; x.ceY+=ce*r.ys; x.ceD+=ce*(1-r.ys); }
   out.forEach(fin); return out;
@@ -1715,7 +1718,7 @@ const DRILL={
           ['الإجمالي',fm(A.b),fm(A.cc),fm(A.cd),fm(A.ceY),fm(A.ceD),fm(A.coll),P(r)])}
       ]}; },
   c1:()=>compDrill('cc'), c2:()=>compDrill('cd'), c3:()=>compDrill('ceY'), c4:()=>compDrill('ceD'),
-  ent:()=>{ const c=dctx(), ia=ENT.findIndex(e=>e.am), a=c.E[ia], mm=munis(c), bT=mm.reduce((s,z)=>s+z.x.coll,0), bC=mm.reduce((s,z)=>s+z.x.cc,0), bU=mm.reduce((s,z)=>s+z.x.un,0), bR=(bC+bU)?bC/(bC+bU)*100:0, tot=a.coll+bT;
+  ent:()=>{ const c=dctx(); c.E=aggEnt(c.o); const ia=ENT.findIndex(e=>e.am), a=c.E[ia], mm=munis(c), bT=mm.reduce((s,z)=>s+z.x.coll,0), bC=mm.reduce((s,z)=>s+z.x.cc,0), bU=mm.reduce((s,z)=>s+z.x.un,0), bR=(bC+bU)?bC/(bC+bU)*100:0, tot=a.coll+bT;
     const best=mm.filter(z=>z.x.b>0).sort((p,q)=>q.x.cr-p.x.cr)[0];
     return {kpis:[K('محصّل الأمانة',mil(a.coll),`<em class="nt">${P(div(a.coll,tot)*100)} من الإجمالي</em>`),K('محصّل البلديات',mil(bT),`<em class="nt">${P(div(bT,tot)*100)} من الإجمالي</em>`),
         K('نسبة تحصيل البلديات',P(bR),`<em class="nt">الأمانة ${P(a.cr)}</em>`),K('أعلى بلدية نسبة تحصيل',best?best.e.n.replace('بلدية ',''):'—',best?`<em class="nt">${P(best.x.cr)}</em>`:'','sm')],
