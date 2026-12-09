@@ -545,6 +545,7 @@ button.f{cursor:pointer;flex:none}
     <select class="f" id="fV"></select>
     <button type="button" class="dd" id="dS">حالة الفاتورة</button>
     <button class="f dark" id="fClear">✕ مسح الفلاتر</button>
+    <button class="f dark noprint" id="fPrint" type="button">🖨 طباعة البطاقة</button>
   </div>
 
   <div class="shd"><span class="sn">1</span><h2>الملخص التنفيذي</h2><span class="sp" id="perTxt"></span></div>
@@ -1804,6 +1805,27 @@ addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('ov').hidden&&!$('dv').hi
 
 buildFilters(); render(); fit();
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
+</script>
+<script>
+{
+const btn=document.getElementById('fPrint');
+const toast=t=>{const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#12332b;color:#fff;padding:9px 16px;border-radius:10px;font:14px "IBM Plex Sans Arabic",sans-serif;z-index:99';document.body.appendChild(d);setTimeout(()=>d.remove(),3500)};
+btn&&btn.addEventListener('click',async()=>{
+  const inClaude=!!(window.claude&&window.claude.use);
+  if(!inClaude){window.print();return}
+  btn.disabled=true;
+  try{
+    const dl=await window.claude.use('downloads');
+    if(!dl){toast('التنزيل غير متاح في هذا العرض');return}
+    const d=new Date(),st=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    let html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+    html=html.replace('</body>','<script>window.addEventListener("load",()=>setTimeout(()=>print(),900))<\/script></body>');
+    await dl.save({filename:`بطاقة الإيرادات والتحصيل - ${st}.html`,data:html});
+    toast('تم التنزيل — افتحي الملف وتظهر نافذة الطباعة (أو حفظ PDF)');
+  }catch(e){if(!(e&&e.code==='declined'))toast('تعذّر التنزيل')}
+  finally{btn.disabled=false}
+});
+}
 </script>
 </body>
 </html>
