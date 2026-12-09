@@ -160,7 +160,6 @@ tbody tr:hover{background:color-mix(in srgb,var(--lime) 10%,transparent)}
       <div class="p"><h2>المحصّل حسب البند</h2><div class="h">مليون ريال · إيفاء (حساب الوزارة) يُحسب على الجزاءات، والتحويلات لحساب الأمانة تُصنّف بالسند</div><div class="scroll" id="ec-items"></div></div>
       <div class="p"><h2>محصّل إيفاء حسب البلدية</h2><div class="h">من كشوفات حساب الوزارة · مليون ريال</div><div class="scroll" id="ec-ifaa"></div></div>
     </div>
-    <div class="grid one"><div class="p"><h2>المحوّل للجهة من إيفاء — حساب الجزاءات</h2><div class="h" id="tr-h"></div><div class="scroll" id="tr-t"></div></div></div>
     <h3 class="sec">طلبات التنفيذ في إيفاء <span id="ef-d"></span></h3>
     <div class="kpis" id="ef-k"></div>
     <div class="grid">
@@ -213,7 +212,7 @@ const barc=(v,max,c)=>`<div class="bar"><i style="width:${max>0?Math.max(0,Math.
 /* ---------- تواريخ التحديث ---------- */
 function dates(){
   const f=s=>{const d=new Date(s+'T00:00:00');return {d,t:`${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`,age:Math.floor((TODAY-d)/864e5)}};
-  const it=[['الإيرادات',D.dates.rev],['المديونيات',D.dates.debt],['تقرير إيفاء',D.dates.eefaa],['المحوّل للجهة',D.trf?.to],['المطالبات المالية',D.dates.exec]].filter(x=>x[1]).map(([n,s])=>({n,...f(s)}));
+  const it=[['الإيرادات',D.dates.rev],['المديونيات',D.dates.debt],['تقرير إيفاء',D.dates.eefaa],['المطالبات المالية',D.dates.exec]].filter(x=>x[1]).map(([n,s])=>({n,...f(s)}));
   const last=f(D.dates.built);
   $('dates').innerHTML=`<div class="dt"><b>آخر تحديث للوحة</b> ${last.t}</div>`+it.map(x=>`<div class="dt ${x.age>35?'old':''}" title="${x.age>35?'البيانات أقدم من شهر — ارفع أحدث ملف':''}"><i></i><b>${x.n}</b> بيانات حتى ${x.t} <small>${x.age<=0?'اليوم':x.age===1?'أمس':'قبل '+x.age+' يوم'}</small></div>`).join('');
 }
@@ -417,7 +416,7 @@ function execInit(){
 }
 function exec(){
   const fe=$('e-ent').value,fc=$('e-cat').value,fs=$('e-st').value;
-  excol(fe);trf(fe);eefaa(fe);$('cl-d').textContent='ملفات حتى '+fd(D.dates.exec);
+  excol(fe);eefaa(fe);$('cl-d').textContent='ملفات حتى '+fd(D.dates.exec);
   const R=D.exec.filter(r=>entOk(fe,r[0])&&(fc===''||fc===r[1])&&(fs===''||fs===r[2]));
   const sum=(f)=>R.filter(f).reduce((t,r)=>[t[0]+r[4],t[1]+r[5]],[0,0]);
   const all=sum(()=>1),iss=sum(r=>r[2]==='صدر أمر التنفيذ'),paid=sum(r=>r[2]==='تم السداد'||r[2]==='تم الترك للسداد'),pend=sum(r=>r[2]==='تحت الإجراء'||r[2]==='معاد للاستكمال'),rej=sum(r=>r[2]==='غير مقبول');
