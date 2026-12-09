@@ -15,7 +15,7 @@ Y0 = pd.Timestamp('2025-12-31')            # فواتير السنة من 31-12-
 FEE = 15 / 85                              # الرسم البلدي بطريقة تقارير بلدي
 
 ITEMS = ['العقود الاستثمارية', 'التأجير المؤقت', 'الجزاءات والغرامات', 'الرسوم والمقابلات المالية الأخرى',
-         'الإيواء', 'رسم تقديم منتجات التبغ', 'الإيرادات المختلفة', 'غير مصنف / الضريبة']
+         'الإيواء', 'رسم تقديم منتجات التبغ', 'الإيرادات المختلفة', 'غير مصنف / الضريبة', 'غير محدد']
 ENTS = ['الأمانة', 'بلدية ينبع', 'بلدية المهد', 'بلدية المسيجيد والقاحة', 'بلدية العيص', 'بلدية العلا',
         'بلدية وادي الفرع', 'بلدية بدر', 'بلدية خيبر', 'بلدية النخيل', 'بلدية ثرب', 'بلدية الحناكية',
         'بلدية السويرقية', 'بلدية الحسو', 'بلدية الصلصلة', 'بلدية ينبع النخل', 'بلدية العشاش',
@@ -52,7 +52,7 @@ def frame(rows, must):
 
 def dt(s, fmt=None):
     s = s.astype(str).replace({'': None, 'None': None, 'nan': None})
-    return pd.to_datetime(s, format=fmt, errors='coerce') if fmt else pd.to_datetime(s, errors='coerce')
+    return pd.to_datetime(s, format=fmt, errors='coerce') if fmt else pd.to_datetime(s, format='mixed', errors='coerce')
 
 # ------------------------------------------------------------ الإيرادات: بلدي
 INV = {'14155', '142163', '142162'}; TMP = {'1421912'}; FIN = {'1438001', '1431', '1438'}
@@ -82,7 +82,8 @@ B = pd.concat(bl, ignore_index=True)
 for c in ['issue', 'pay', 'cancel']: B[c] = dt(B[c], '%m/%d/%y %I:%M:%S %p')
 for c in ['rev', 'amt']: B[c] = pd.to_numeric(B[c], errors='coerce').fillna(0)
 B['acc_no'] = B['acc_no'].astype(str).str.replace(r'\.0$', '', regex=True)
-B['inv'] = B['inv'].astype(str).str.replace(r'\.0$', '', regex=True)
+B['inv'] = B['inv'].astype(str).str.replace(r'\.0$', '', regex=True).str.strip()
+B = B[~B.inv.isin(['', 'None', 'nan'])]
 B['acc'] = B['acc'].astype(str).str.strip()
 B = B[~B.acc.str.contains(ELM_PAT)]                       # أجور شركة علم تُشال من الإيراد
 B['i'] = [item_b(a, n) for a, n in zip(B.acc_no, B.acc)]
@@ -112,6 +113,7 @@ A = pd.DataFrame({
     'acc_no': A['رقم البند'].astype(str), 'acc': A['البند'].astype(str).str.strip(),
     'rev': pd.to_numeric(A['القيمة'], errors='coerce').fillna(0), 'amt': pd.to_numeric(A['القيمة'], errors='coerce').fillna(0),
     'kind': A['kind'], 'cls': A['تصنيف البند']})
+A = A[~A.inv.str.strip().isin(['', 'None', 'nan'])]
 A = A[~A.acc.str.contains(ELM_PAT)]
 A['i'] = [item_a(c, n) for c, n in zip(A.cls, A.acc)]
 A['e'] = A.muni.map(ent_of); A['src'] = 'الأمانة'
@@ -281,6 +283,61 @@ if cfg.get('eefaa'):
     t = E[E.gap > 0.5].sort_values('gap', ascending=False).head(150)
     EFTOP = [[str(x['رقم الطلب']).replace('.0', ''), int(x.e), str(x['حالة الطلب'])[:60], str(x['تاريخ تقديم الطلب (ميلادي)'])[:10],
               round(x['المبلغ المطلوب'], 2), round(x['المبلغ المدفوع'], 2), round(x['المبلغ المحول لحساب الجهة'], 2)] for _, x in t.iterrows()]
+
+# ------------------------------------------------------------ حالات المديونية
+# q قائمة (غير محصّلة) · m1 ملغاة للتنفيذ ولم تُرفع · m2 مرفوعة في إيفاء ولم تُحوّل · m3 مطالبات تحت التنفيذ
+# x1 محوّل من إيفاء · x2 مسدّد من المطالبات      [حالة, جهة, بند, سنة الفاتورة, مبلغ, عدد]
+DS = {}
+def ds(st, e, i, y, a, n=1):
+    k = (st, int(e), int(i), int(y)); x = DS.setdefault(k, [0.0, 0]); x[0] += a; x[1] += n
+# قائمة: غير محصّل 2026 + ملف المديونيات (سنوات سابقة)
+for r in R:
+    if r[0] == 'u' and r[2] != 7: ds('q', r[1], r[2], 2026, r[5], r[7])
+for r in DEBT: ds('q', r[0], r[1], r[2] if r[2] else 0, r[7], r[8])
+# الملغاة للتنفيذ القضائي (ديوان المظالم) مربوطة بطلبات إيفاء عبر رقم المخالفة
+CX = []
+for p in cfg.get('cancel_bog', []):
+    rows = rows_of(p); h = [str(x) for x in rows[0]]
+    ix = {c: h.index(c) for c in ['رقم الفاتورة  سداد', 'اسم البلدية المرتبطة', 'تاريخ إصدار الفاتورة', 'رقم حساب الإيراد', 'اسم حساب الإيراد', 'مبلغ الإيراد', 'رقم مخالفة ايفاء', 'السبب']}
+    for r in rows[1:]:
+        if not str(r[ix['رقم الفاتورة  سداد']]).strip() or 'BOG' not in str(r[ix['السبب']]): continue
+        CX.append([str(r[ix['رقم مخالفة ايفاء']]).replace('.0', '').strip(), r[ix['اسم البلدية المرتبطة']], r[ix['تاريخ إصدار الفاتورة']],
+                   str(r[ix['رقم حساب الإيراد']]).replace('.0', ''), str(r[ix['اسم حساب الإيراد']]), float(r[ix['مبلغ الإيراد']] or 0)])
+CX = pd.DataFrame(CX, columns=['sn', 'muni', 'issue', 'acc_no', 'acc', 'amt'])
+CX['y'] = dt(CX['issue'], '%m/%d/%y %I:%M:%S %p').dt.year.fillna(0).astype(int)
+CX['e'] = CX.muni.map(ent_of); CX['i'] = [item_b(a, n) for a, n in zip(CX.acc_no, CX.acc)]
+if cfg.get('eefaa'):
+    E['sn'] = E['رقم السند'].astype(str).str.replace(r'\.0$', '', regex=True).str.strip()
+    E['ys'] = dt(E['تاريخ السند (ميلادي)']).dt.year.fillna(0).astype(int)
+    inv = CX.groupby('sn').agg(amt=('amt', 'sum'), n=('amt', 'size')).reset_index()
+    EE = E[['sn', 'المبلغ المطلوب', 'المبلغ المحول لحساب الجهة']].rename(columns={'المبلغ المطلوب': 'req', 'المبلغ المحول لحساب الجهة': 'tr'}).drop_duplicates('sn')
+    lk = CX.merge(EE, on='sn', how='left')
+    # ملغاة ولم تُرفع
+    for r in lk[lk.req.isna()].itertuples(): ds('m1', r.e, r.i, r.y, r.amt)
+    # المرفوعة المرتبطة بفاتورة: توزيع المحوّل والمتبقي على فواتير المخالفة بنسبة مبالغها
+    lk = lk[lk.req.notna()].merge(inv[['sn', 'amt']].rename(columns={'amt': 'tot'}), on='sn')
+    lk['sh'] = lk.amt / lk.tot.where(lk.tot != 0, 1)
+    for r in lk.itertuples():
+        req, tr = r.req * r.sh, r.tr * r.sh
+        if tr > 0: ds('x1', r.e, r.i, r.y, tr)
+        if req - tr > 0.005: ds('m2', r.e, r.i, r.y, req - tr)
+    # طلبات إيفاء بدون فاتورة ملغاة مرتبطة: الجزاءات، وسنة السند
+    un = E[~E.sn.isin(set(CX.sn))]
+    for e_, ys_, req, tr in zip(un.e, un.ys, un['المبلغ المطلوب'], un['المبلغ المحول لحساب الجهة']):
+        if tr > 0: ds('x1', e_, 2, ys_, tr)
+        if req - tr > 0.005: ds('m2', e_, 2, ys_, req - tr)
+# المطالبات المالية (عقود وأحكام): غير المسدّد تحت التنفيذ، والمسدّد محصّل
+def citem(t):
+    t = str(t)
+    if 'إيواء' in t or 'ايواء' in t: return 4
+    if 'تبغ' in t: return 5
+    if 'عقد' in t or 'فرص' in t or 'ورقي' in t: return 0
+    return 8
+for e0, cat, st, typ, a, has in EX:
+    if st == 'غير مقبول': continue
+    ds('x2' if st in ('تم السداد', 'تم الترك للسداد') else 'm3', e0, citem(typ), 0, a)
+DSTATE = [[k[0], k[1], k[2], k[3], round(v[0], 2), v[1]] for k, v in DS.items()]
+
 # المحصّل من التنفيذ القضائي (آخر احتساب: كشوفات إيفاء + التحويلات المصنفة)
 EXCOL = cfg.get('exec_col')
 
@@ -288,7 +345,7 @@ data = {
     'items': ITEMS, 'ents': ENTS,
     'acc': [[s, n] for (s, n), _ in sorted(ACC.items(), key=lambda kv: kv[1])],
     'plat': [p for p, _ in sorted(PLAT.items(), key=lambda kv: kv[1])],
-    'eefaa': EF, 'eftop': EFTOP, 'excol': EXCOL, 'rev': R, 'topu': TOPU, 'debt': DEBT, 'topd': TOPD, 'struck': STRUCK, 'exec': EXEC,
+    'dstate': DSTATE, 'eefaa': EF, 'eftop': EFTOP, 'excol': EXCOL, 'rev': R, 'topu': TOPU, 'debt': DEBT, 'topd': TOPD, 'struck': STRUCK, 'exec': EXEC,
     'dates': {'rev': ASOF_REV.strftime('%Y-%m-%d'), 'debt': cfg['debt_date'], 'exec': cfg['exec_date'], 'eefaa': cfg.get('eefaa_date', ''), 'built': cfg['built']},
     'fee_rule': '15/85 من مبلغ الإيراد على محصل فواتير بلدي 2026 (عدا الاستثمار والتأجير المؤقت والجزاءات وبيع الوثائق)',
 }
@@ -297,4 +354,8 @@ print('rev rows', len(R), 'debt rows', len(DEBT), 'exec rows', len(EXEC), 'asof'
 tot = lambda c: sum(x[5] for x in R if x[0] == c) / 1e6
 print('paid', round(tot('p'), 2), 'fee', round(sum(x[6] for x in R) / 1e6, 2), 'unpaid', round(tot('u'), 2), 'old', round(tot('o'), 2), 'cancel', round(tot('c'), 2))
 print('eefaa', len(EF), round(sum(x[7] for x in EF)/1e6,2))
+import collections as _c
+_t=_c.defaultdict(float)
+for x in DSTATE: _t[x[0]]+=x[4]
+print('states', {k: round(v/1e6,2) for k,v in _t.items()})
 print('debt total', round(sum(x[7] for x in DEBT) / 1e6, 2), 'exec claims', len(EX), round(sum(x[4] for x in EX) / 1e6, 2))

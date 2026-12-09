@@ -73,6 +73,8 @@ tbody tr:hover{background:color-mix(in srgb,var(--lime) 10%,transparent)}
 .tag.w{background:#fde8e6;color:#9b2b24}
 .sec{font-size:19px;color:var(--dg2);margin:26px 0 10px;padding-top:14px;border-top:2px solid var(--line)}
 .sec span{font-size:13px;font-weight:500;color:var(--mut);margin-inline-start:8px}
+.lg{white-space:nowrap;margin-inline-start:8px}
+.lg::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--lc);margin-inline-end:4px;vertical-align:-1px}
 .note{font-size:12.5px;color:var(--mut);margin-top:14px;line-height:1.7}
 .legend{display:flex;gap:14px;font-size:12.5px;color:var(--mut);flex-wrap:wrap}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--lc);margin-inline-end:5px;vertical-align:-1px}
@@ -126,21 +128,18 @@ tbody tr:hover{background:color-mix(in srgb,var(--lime) 10%,transparent)}
     <div class="filters">
       <label>الجهة<select id="d-ent"></select></label>
       <label>البند<select id="d-item"></select></label>
-      <label>سنة الإصدار<select id="d-year"></select></label>
-      <label>نوع البند<select id="d-bind"><option value="">الكل</option><option value="0">ملزم</option><option value="1">غير ملزم</option><option value="2">غير محدد</option></select></label>
-      <label>السجلات المشطوبة<select id="d-str"><option value="">تشمل المشطوبة</option><option value="0">بدون المشطوبة</option><option value="1">المشطوبة فقط</option></select></label>
+      <label>سنة الفاتورة<select id="d-year"></select></label>
       <button class="rst" data-reset="debt">إعادة الضبط</button>
       <span class="tools"><button class="tb" data-xls="debt">تنزيل Excel</button><button class="tb" data-prn="debt">نسخة للطباعة</button></span>
     </div>
     <div class="kpis" id="d-k"></div>
     <div class="grid">
-      <div class="p"><h2>عمر المديونية حسب سنة الإصدار</h2><div class="h">مليون ريال · الجزء الفاتح = سجلات مشطوبة</div><div class="fig" id="d-ch"></div></div>
+      <div class="p"><h2>المديونيات حسب سنة الفاتورة</h2><div class="h">مليون ريال · <span class="lg" style="--lc:var(--dg)">قائمة</span> <span class="lg" style="--lc:var(--amb)">قيد المعالجة</span> <span class="lg" style="--lc:var(--lime)">حُصّلت عبر التنفيذ</span></div><div class="scroll" id="d-years"></div></div>
       <div class="p"><h2>حسب البند</h2><div class="h">مليون ريال</div><div class="scroll" id="d-items"></div></div>
     </div>
     <div class="grid one">
-      <div class="p"><h2>حسب الجهة</h2><div class="h">مرتبة حسب إجمالي المديونية</div><div class="scroll" id="d-ents"></div></div>
-      <div class="p"><h2>السجلات المشطوبة المرفوعة للتنفيذ القضائي</h2><div class="h">من ورقة «سجلات مشطوبة - تنفيذ قضائي» في ملف المديونيات</div><div class="scroll" id="d-struck"></div></div>
-      <div class="p"><h2>أكبر الفواتير المديونة</h2><div class="h">تتبع الفلاتر أعلاه</div><div class="scroll" id="d-top"></div><button class="more" id="d-more">عرض المزيد</button></div>
+      <div class="p"><h2>حسب الجهة</h2><div class="h">مليون ريال · مرتبة حسب إجمالي المديونية</div><div class="scroll" id="d-ents"></div></div>
+      <div class="p"><h2>أكبر الفواتير القائمة</h2><div class="h">فواتير غير محصّلة · تتبع الفلاتر أعلاه</div><div class="scroll" id="d-top"></div><button class="more" id="d-more">عرض المزيد</button></div>
     </div>
   </section>
 
@@ -167,7 +166,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--lime) 10%,transparent)}
       <div class="p"><h2>حسب الجهة</h2><div class="h">حسب مكان إصدار السند · مليون ريال</div><div class="scroll" id="ef-ents"></div></div>
       <div class="p"><h2>مدفوع ولم يُحوّل لحساب الجهة</h2><div class="h">طلبات سدّدها المنفذ ضده ولم يصل كامل المبلغ لحساب الجهة — للمتابعة</div><div class="scroll" id="ef-top"></div><button class="more" id="ef-more">عرض المزيد</button></div>
     </div>
-    <h3 class="sec">المطالبات المالية (ملفات العمل المشتركة) <span id="cl-d"></span></h3>
+    <h3 class="sec">المطالبات المالية (المنصات المشتركة) <span id="cl-d"></span></h3>
     <div class="filters">
       <label>نوع الملف<select id="e-cat"></select></label>
       <label>الحالة<select id="e-st"></select></label>
@@ -292,52 +291,47 @@ function monthChart(byM,m1,m2){
 
 /* ---------- المديونيات ---------- */
 let dTop=15;
+const YL=y=>y>0?String(y):'غير محدد';
 function debtInit(){
   opts($('d-ent'),entOpts());
-  opts($('d-item'),D.items.map((t,i)=>[String(i),t]));
-  const ys=[...new Set(D.debt.map(r=>r[2]))].filter(y=>y>0).sort((a,b)=>b-a);
-  opts($('d-year'),ys.map(y=>[String(y),String(y)]));
+  opts($('d-item'),D.items.map((t,i)=>[String(i),t]).filter(([i])=>D.dstate.some(r=>r[2]==+i)));
+  const ys=[...new Set(D.dstate.map(r=>r[3]))].sort((a,b)=>(b||-1)-(a||-1));
+  opts($('d-year'),ys.map(y=>[String(y),YL(y)]));
 }
 function debt(){
-  const fe=$('d-ent').value,fi=$('d-item').value,fy=$('d-year').value,fb=$('d-bind').value,fs=$('d-str').value;
-  const ok=r=>entOk(fe,r[0])&&(fi===''||+fi===r[1])&&(fy===''||+fy===r[2])&&(fb===''||+fb===r[5])&&(fs===''||+fs===r[6]);
-  const S={a:0,n:0,b0:0,b1:0,s:0,am:0,bl:0};const byY=new Map(),byE=new Map(),byI=new Map();
-  const add=(m,k,a,s)=>{if(!m.has(k))m.set(k,{a:0,s:0,n:0});const x=m.get(k);x.a+=a;x.s+=s}
-  for(const r of D.debt){
-    if(!ok(r))continue;
-    const [e,i,y,src,,b,st,a,n]=r;
-    S.a+=a;S.n+=n;if(b===0)S.b0+=a;else if(b===1)S.b1+=a;if(st)S.s+=a;if(src===0)S.am+=a;else S.bl+=a;
-    add(byY,y,a,st?a:0);add(byE,e,a,st?a:0);add(byI,i,a,st?a:0);byE.get(e).n+=n;
-  }
+  const fe=$('d-ent').value,fi=$('d-item').value,fy=$('d-year').value;
+  const ok=r=>entOk(fe,r[1])&&(fi===''||+fi===r[2])&&(fy===''||+fy===r[3]);
+  const z=()=>({q:0,m1:0,m2:0,m3:0,x1:0,x2:0,nq:0});
+  const S=z(),byY=new Map(),byE=new Map(),byI=new Map();
+  const add=(m,k,st,a,n)=>{if(!m.has(k))m.set(k,z());const x=m.get(k);x[st]+=a;if(st==='q')x.nq+=n};
+  let q26=0;
+  for(const r of D.dstate){if(!ok(r))continue;const [st,e,i,y,a,n]=r;S[st]+=a;if(st==='q')S.nq+=n;if(st==='q'&&y===2026)q26+=a;add(byY,y,st,a,n);add(byE,e,st,a,n);add(byI,i,st,a,n)}
+  const M_=x=>x.m1+x.m2+x.m3,X_=x=>x.x1+x.x2;
   $('d-k').innerHTML=
-    kpi('إجمالي المديونيات',M(S.a),`${N(S.n)} فاتورة`,'var(--dg)')+
-    kpi('بنود ملزمة',M(S.b0),P(S.b0/S.a)+' من الإجمالي','var(--teal)')+
-    kpi('بنود غير ملزمة',M(S.b1),P(S.b1/S.a)+' من الإجمالي','var(--amb)')+
-    kpi('سجلات مشطوبة',M(S.s),P(S.s/S.a)+' من الإجمالي','var(--bad)')+
-    kpi('مفوتر بلدي',M(S.bl),'مكين','#7fb236')+
-    kpi('مفوتر الأمانة',M(S.am),'داش بورد الإيرادات','var(--mut)');
-  // عمر المديونية
-  const ys=[...byY].filter(([y])=>y>0).sort((a,b)=>a[0]-b[0]);
-  const my=Math.max(...ys.map(([,x])=>x.a),1);
-  $('d-ch').innerHTML='';$('d-ch').style.height='auto';
-  $('d-ch').innerHTML=ys.length?`<table>${ys.map(([y,x])=>`<tr><td style="width:52px;font-weight:600">${y}</td><td><div class="bar" style="height:16px"><i style="width:${x.a/my*100}%;background:var(--dg)"></i><i style="width:${x.s/my*100}%;background:#e9a39d"></i></div></td><td class="n" style="width:70px">${M(x.a)}</td></tr>`).join('')}</table>`:'<div class="empty">لا توجد بيانات</div>';
-  const IR=[...byI].sort((a,b)=>b[1].a-a[1].a),mi=Math.max(...IR.map(([,x])=>x.a),1);
-  $('d-items').innerHTML=table([{t:'البند'},{t:'المديونية',n:1},{t:'منها مشطوب',n:1},{t:'النسبة',n:1},{t:''}],
-    IR.map(([i,x])=>[esc(D.items[i]),M(x.a),M(x.s),P(x.a/S.a),barc(x.a,mi)]));
-  const ER=[...byE].sort((a,b)=>b[1].a-a[1].a),me=Math.max(...ER.map(([,x])=>x.a),1);
-  $('d-ents').innerHTML=table([{t:'الجهة'},{t:'عدد الفواتير',n:1},{t:'المديونية',n:1},{t:'منها مشطوب',n:1},{t:'النسبة من الإجمالي',n:1},{t:''}],
-    ER.map(([e,x])=>[esc(D.ents[e]),N(x.n),M(x.a),M(x.s),P(x.a/S.a),barc(x.a,me)]),['الإجمالي',N(S.n),M(S.a),M(S.s),'100%','']);
-  // المشطوبة للتنفيذ
-  const SR=D.struck.filter(r=>entOk(fe,r[0])).sort((a,b)=>b[2]-a[2]);
-  const st=SR.reduce((t,r)=>{for(let k=1;k<7;k++)t[k]+=r[k];return t},[0,0,0,0,0,0,0]);
-  $('d-struck').innerHTML=table([{t:'الجهة'},{t:'فواتير مرفوعة',n:1},{t:'مبلغ المرفوع',n:1},{t:'المحصّل عبر إيفاء',n:1},{t:'المتبقي تحت التنفيذ',n:1},{t:'فواتير لم تُرفع',n:1},{t:'مبلغ لم يُرفع',n:1}],
-    SR.map(r=>[esc(D.ents[r[0]]),N(r[1]),M(r[2]),M(r[3]),M(r[4]),N(r[5]),M(r[6])]),['الإجمالي',N(st[1]),M(st[2]),M(st[3]),M(st[4]),N(st[5]),M(st[6])]);
-  const T=D.topd.filter(r=>entOk(fe,r[1])&&(fi===''||+fi===r[2])&&(fy===''||+fy===r[4])&&(fs===''||+fs===r[7]));
+    kpi('إجمالي المديونيات',M(S.q+M_(S)),'قائمة + قيد المعالجة','var(--dg)')+
+    kpi('مديونيات فواتير قائمة',M(S.q),`${N(S.nq)} فاتورة · منها 2026: ${M(q26)}`,'var(--teal)')+
+    kpi('مديونيات قيد المعالجة',M(M_(S)),'لدى التنفيذ القضائي ولم تُحوّل','var(--amb)')+
+    kpi('ملغاة للتنفيذ ولم تُرفع',M(S.m1),'فواتير ملغاة بلا طلب في إيفاء','var(--bad)')+
+    kpi('مرفوعة في إيفاء',M(S.m2),'المطلوب ناقص المحوّل','#c98a1a')+
+    kpi('مطالبات تحت التنفيذ',M(S.m3),'عقود وأحكام لم تُسدَّد','#b07a12')+
+    kpi('حُصّلت عبر التنفيذ',M(X_(S)),`إيفاء ${M(S.x1)} · مطالبات ${M(S.x2)}`,'#7fb236');
+  const YR=[...byY].sort((a,b)=>(b[0]||-1)-(a[0]||-1)),my=Math.max(...YR.map(([,x])=>x.q+M_(x)+X_(x)),1);
+  const sb=x=>`<div class="bar" style="height:14px;min-width:90px;display:flex;flex-direction:row;background:var(--track)"><i style="position:static;width:${x.q/my*100}%;background:var(--dg);border-radius:0"></i><i style="position:static;width:${M_(x)/my*100}%;background:var(--amb);border-radius:0"></i><i style="position:static;width:${X_(x)/my*100}%;background:var(--lime);border-radius:0"></i></div>`;
+  $('d-years').innerHTML=table([{t:'السنة'},{t:'قائمة',n:1},{t:'قيد المعالجة',n:1},{t:'حُصّلت عبر التنفيذ',n:1},{t:''}],
+    YR.map(([y,x])=>[`<b>${YL(y)}</b>`,M(x.q),M(M_(x)),M(X_(x)),sb(x)]),['الإجمالي',M(S.q),M(M_(S)),M(X_(S)),'']);
+  const IR=[...byI].sort((a,b)=>(b[1].q+M_(b[1]))-(a[1].q+M_(a[1])));
+  $('d-items').innerHTML=table([{t:'البند'},{t:'قائمة',n:1},{t:'قيد المعالجة',n:1},{t:'حُصّلت عبر التنفيذ',n:1}],
+    IR.map(([i,x])=>[esc(D.items[i]),M(x.q),M(M_(x)),M(X_(x))]),['الإجمالي',M(S.q),M(M_(S)),M(X_(S))]);
+  const ER=[...byE].sort((a,b)=>(b[1].q+M_(b[1]))-(a[1].q+M_(a[1]))),me=Math.max(...ER.map(([,x])=>x.q+M_(x)),1);
+  $('d-ents').innerHTML=table([{t:'الجهة'},{t:'قائمة',n:1},{t:'ملغاة لم تُرفع',n:1},{t:'مرفوعة في إيفاء',n:1},{t:'مطالبات تحت التنفيذ',n:1},{t:'إجمالي المديونيات',n:1},{t:'حُصّلت عبر التنفيذ',n:1},{t:''}],
+    ER.map(([e,x])=>[esc(D.ents[e]),M(x.q),M(x.m1),M(x.m2),M(x.m3),`<b>${M(x.q+M_(x))}</b>`,M(X_(x)),barc(x.q+M_(x),me)]),
+    ['الإجمالي',M(S.q),M(S.m1),M(S.m2),M(S.m3),M(S.q+M_(S)),M(X_(S)),'']);
+  const T=[...D.topd.map(r=>[r[0],r[1],r[2],r[3],r[4],r[5]]),...D.topu.map(r=>[r[0],r[1],r[2],r[4],2026,r[6]==='بلدي'?'مفوتر بلدي':'مفوتر الأمانة'])]
+    .filter(r=>r[2]!==7&&entOk(fe,r[1])&&(fi===''||+fi===r[2])&&(fy===''||+fy===r[4])).sort((a,b)=>b[3]-a[3]);
   $('d-top').innerHTML=table([{t:'#'},{t:'رقم الفاتورة'},{t:'الجهة'},{t:'البند'},{t:'سنة الإصدار'},{t:'المصدر'},{t:'المبلغ (ريال)',n:1}],
-    T.slice(0,dTop).map((r,k)=>[k+1,esc(r[0]),esc(D.ents[r[1]]),esc(D.items[r[2]]),r[4]||'—',esc(r[5])+(r[7]?' <span class="tag w">مشطوب</span>':''),N(r[3])]));
+    T.slice(0,dTop).map((r,k)=>[k+1,esc(r[0]),esc(D.ents[r[1]]),esc(D.items[r[2]]),YL(r[4]),esc(r[5]),N(r[3])]));
   $('d-more').hidden=T.length<=dTop;
 }
-
 
 /* ---------- المحصّل من التنفيذ + إيفاء ---------- */
 const fd=s=>s?s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4):'';
@@ -438,12 +432,12 @@ function show(k){
 }
 const NOTES={
   rev:'طريقة الاحتساب حسب البطاقة الأسبوعية: فواتير 2026 هي الصادرة من 31-12-2025 · المحصّل صافٍ بدون ضريبة القيمة المضافة وبدون الرسم البلدي وبدون أجور علم · الرسم البلدي 15/85 على محصّل فواتير بلدي 2026 عدا الاستثمار والتأجير المؤقت والجزاءات وبيع الوثائق · المحصّل من المديونيات = فواتير صادرة قبل 2026 سُددت هذا العام · الفواتير الملغاة مستبعدة. المصادر: مفوتر بلدي (مكين) · مفوتر الأمانة (داش بورد الإيرادات).',
-  debt:'المصدر: ملف المديونيات المدموج (مفوتر الأمانة + مفوتر بلدي) بعد التصنيف حسب آلية «حساب المديونيات للمفوتر». يشمل الإجمالي بند «غير مصنف / الضريبة» كما في الملف.',
-  exec:'آلية احتساب المحصّل من التنفيذ القضائي: محصّل إيفاء من كشوفات حساب الوزارة (يُحسب على الجزاءات والغرامات ويتوزع حسب البلدية) + التحويلات لحساب الأمانة مصنّفة حسب السند (عقد أو فاتورة) إلى البند والجهة، وما لم يُربط يظهر «بلا بند». طلبات إيفاء من «تقرير طلبات التنفيذ - إيفاء» وتوزّع الجهة حسب مكان إصدار السند. المطالبات المالية من ملفات العمل المشتركة، والمكرر برقم الطلب يُحسب مرة واحدة.'
+  debt:'تعريف المديونيات: (1) مديونيات فواتير قائمة = كل الفواتير غير المحصّلة حسب سنة الإصدار: غير المحصّل من فواتير 2026 (من ملفات الإيرادات) + فواتير السنوات السابقة من ملف المديونيات (آلية «حساب المديونيات للمفوتر»، ويشمل بند «غير مصنف / الضريبة» كما في الملف). (2) مديونيات قيد المعالجة = الفواتير الملغاة للتنفيذ القضائي (ملفات «فواتير ملغاة» بسبب الرفع لديوان المظالم) ولم تُرفع بعد + طلبات إيفاء المرفوعة ولم تُحوّل (المطلوب ناقص المحوّل، مربوطة بالفاتورة عبر رقم المخالفة) + المطالبات المالية (عقود وأحكام) غير المسدّدة. (3) حُصّلت عبر التنفيذ = المحوّل لحساب الجهة من إيفاء + المطالبات المسدّدة، منسوبة لسنة الفاتورة الأصلية (أو سنة السند إذا لم تُربط بفاتورة). المبالغ المحوّلة من تقرير إيفاء تراكمية.',
+  exec:'آلية احتساب المحصّل من التنفيذ القضائي: محصّل إيفاء من كشوفات حساب الوزارة (يُحسب على الجزاءات والغرامات ويتوزع حسب البلدية) + التحويلات لحساب الأمانة مصنّفة حسب السند (عقد أو فاتورة) إلى البند والجهة، وما لم يُربط يظهر «بلا بند». طلبات إيفاء من «تقرير طلبات التنفيذ - إيفاء» وتوزّع الجهة حسب مكان إصدار السند. مطالبات المنصات المشتركة، والمكرر برقم الطلب يُحسب مرة واحدة.'
 };
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show(b.id.slice(2))));
 ['r-ent','r-item','r-m1','r-m2'].forEach(i=>$(i).addEventListener('change',()=>{rTop=15;rev()}));
-['d-ent','d-item','d-year','d-bind','d-str'].forEach(i=>$(i).addEventListener('change',()=>{dTop=15;debt()}));
+['d-ent','d-item','d-year'].forEach(i=>$(i).addEventListener('change',()=>{dTop=15;debt()}));
 ['e-ent','e-cat','e-st'].forEach(i=>$(i).addEventListener('change',()=>{efTop=15;exec()}));
 $('ef-more').addEventListener('click',()=>{efTop+=25;exec()});
 $('r-more').addEventListener('click',()=>{rTop+=25;rev()});
