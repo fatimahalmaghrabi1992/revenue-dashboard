@@ -341,11 +341,30 @@ DSTATE = [[k[0], k[1], k[2], k[3], round(v[0], 2), v[1]] for k, v in DS.items()]
 # المحصّل من التنفيذ القضائي (آخر احتساب: كشوفات إيفاء + التحويلات المصنفة)
 EXCOL = cfg.get('exec_col')
 
+# ------------------------------------------------------------ المحوّل للجهة من إيفاء (حساب الجزاءات 1438001 فقط)
+TRF = None
+if cfg.get('transfers'):
+    cl = lambda x: re.sub(r'[‪-‮‎‏\r\n]+', ' ', str(x or '')).strip()
+    rr = []
+    for p_ in cfg['transfers']:
+        rows = rows_of(p_)
+        h = [cl(x) for x in rows[0]]
+        ia, idt, ic, ib = h.index('مبلغ الإيرادات'), h.index('تاريخ الإيراد'), h.index('رقم الحساب'), h.index('إسم الجهة المستفيدة')
+        for r in rows[1:]:
+            if str(r[ic]).replace('.0', '').strip() != '1438001': continue
+            rr.append([cl(r[idt]).replace('/', '-')[:10], ent_of(cl(r[ib])), float(r[ia] or 0)])
+    if rr:
+        T = pd.DataFrame(rr, columns=['d', 'e', 'a']).drop_duplicates()
+        T['ym'] = T.d.str[:7]
+        g = T.groupby(['ym', 'e']).a.agg(['sum', 'size']).reset_index()
+        TRF = {'from': T.d.min(), 'to': T.d.max(), 'days': int(T.d.nunique()),
+               'rows': [[x.ym, int(x.e), round(x['sum'], 2), int(x['size'])] for _, x in g.iterrows()]}
+
 data = {
     'items': ITEMS, 'ents': ENTS,
     'acc': [[s, n] for (s, n), _ in sorted(ACC.items(), key=lambda kv: kv[1])],
     'plat': [p for p, _ in sorted(PLAT.items(), key=lambda kv: kv[1])],
-    'dstate': DSTATE, 'eefaa': EF, 'eftop': EFTOP, 'excol': EXCOL, 'rev': R, 'topu': TOPU, 'debt': DEBT, 'topd': TOPD, 'struck': STRUCK, 'exec': EXEC,
+    'dstate': DSTATE, 'trf': TRF, 'eefaa': EF, 'eftop': EFTOP, 'excol': EXCOL, 'rev': R, 'topu': TOPU, 'debt': DEBT, 'topd': TOPD, 'struck': STRUCK, 'exec': EXEC,
     'dates': {'rev': ASOF_REV.strftime('%Y-%m-%d'), 'debt': cfg['debt_date'], 'exec': cfg['exec_date'], 'eefaa': cfg.get('eefaa_date', ''), 'built': cfg['built']},
     'fee_rule': '15/85 من مبلغ الإيراد على محصل فواتير بلدي 2026 (عدا الاستثمار والتأجير المؤقت والجزاءات وبيع الوثائق)',
 }
