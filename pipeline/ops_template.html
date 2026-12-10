@@ -593,8 +593,10 @@ async function invHTML(q,r){
   ${exs.length?'<h4>طلبات التنفيذ على الفاتورة</h4>'+exTable(exs):'<h4>طلبات التنفيذ</h4><div class="note">لا يوجد طلب تنفيذ مرتبط بهذه الفاتورة.</div>'}`;
 }
 function exTable(exs){
-  return table([{t:'رقم الطلب'},{t:'المنصة'},{t:'الحالة'},{t:'تاريخ التقديم'},{t:'المطلوب (ريال)',n:1},{t:'المدفوع (ريال)',n:1},{t:'المحوّل (ريال)',n:1}],
-    exs.map(([no,x])=>x[0]===0?[qn(no),'إيفاء',esc(DICT.st[x[1]]),fdd(x[2]),R2(x[6]),R2(x[7]),R2(x[9])]:[qn(no),'المنصات المشتركة',esc(DICT.st[x[2]]),'—',R2(x[3]),'—','—']));
+  const btr=x=>(x[11]||[]).reduce((t,r)=>t+r[1],0);
+  return table([{t:'رقم الطلب'},{t:'المنصة'},{t:'البند'},{t:'الحالة'},{t:'تاريخ التقديم / التحويل'},{t:'المطلوب (ريال)',n:1},{t:'المدفوع (ريال)',n:1},{t:'المحوّل (ريال)',n:1}],
+    exs.map(([no,x])=>x[0]===0?[qn(no),'إيفاء','الجزاءات والغرامات',esc(DICT.st[x[1]]),fdd(x[2]),R2(x[6]),R2(x[7]),R2(x[9])]
+      :[qn(no),'المنصات المشتركة',esc(x[9]||'غير محدد')+(x[10]&&DICT.acc[x[10]]?`<br><small style="color:var(--mut)">${esc(DICT.acc[x[10]])}</small>`:''),esc(DICT.st[x[2]]),(x[11]||[]).map(r=>esc(fd(r[0]))).join('، ')||'—',x[3]?R2(x[3]):'—','—',btr(x)?R2(btr(x)):'—']));
 }
 async function exList(nos){const exs=[];for(const no of nos){const X=await shard('x',no);if(X[no])exs.push([no,X[no]])}return exs.length?'<h4>طلبات التنفيذ</h4>'+exTable(exs):''}
 async function exHTML(q,x){
@@ -606,10 +608,12 @@ async function exHTML(q,x){
     <div><span>المبلغ المطلوب (ريال)</span><b>${R2(r)}</b></div><div><span>المدفوع (ريال)</span>${R2(p)}</div><div><span>المحوّل لحساب الجهة (ريال)</span>${R2(tr)}</div>
     <div><span>المتبقي (ريال)</span>${R2(m)}</div><div><span>مدفوع ولم يُحوّل (ريال)</span>${R2(p-tr)}</div></div>`;
     h+=await invList(inv,ninv);
-  }else{const [,cat,st,a,ct,typ,sh,inv,ninv]=x;
-    h=`<h3>طلب تنفيذ ${esc(q)} <span class="badge">المنصات المشتركة</span></h3>
-    <div class="kv"><div><span>الحالة</span>${esc(DICT.st[st])}</div><div><span>نوع الملف</span>${esc(cat)}</div><div><span>أصل المطالبة</span>${esc(DICT.typ[typ]||'—')}</div>
-    <div><span>رقم العقد</span>${esc(ct||'—')}</div><div><span>مبلغ المطالبة (ريال)</span><b>${R2(a)}</b></div><div><span>الورقة</span>${esc(DICT.sh[sh])}</div></div>`;
+  }else{const [,cat,st,a,ct,typ,sh,inv,ninv,itn,acc,btr]=x;const bt=(btr||[]).reduce((t,r)=>t+r[1],0);
+    h=`<h3>طلب تنفيذ ${esc(q)} <span class="badge${bt>0?' ok':''}">المنصات المشتركة</span></h3>
+    <div class="kv"><div><span>البند</span><b>${esc(itn||'غير محدد')}</b></div><div><span>اسم حساب الإيراد</span>${esc(DICT.acc[acc]||'—')}</div>
+    <div><span>الحالة</span>${esc(DICT.st[st]||'—')}</div><div><span>نوع الملف</span>${esc(cat)}</div><div><span>أصل المطالبة</span>${esc(DICT.typ[typ]||'—')}</div>
+    <div><span>رقم العقد</span>${esc(ct||'—')}</div><div><span>مبلغ المطالبة (ريال)</span><b>${a?R2(a):'—'}</b></div><div><span>المحوّل للحساب البنكي (ريال)</span><b>${bt?R2(bt):'—'}</b></div><div><span>المصدر</span>${esc(DICT.sh[sh])}</div></div>`;
+    if(btr&&btr.length)h+='<h4>التحويلات للحساب البنكي</h4>'+table([{t:'تاريخ التحويل'},{t:'اسم حساب الإيراد'},{t:'البند'},{t:'المبلغ (ريال)',n:1}],btr.map(r=>[esc(fd(r[0])),esc(r[2]||'—'),esc(r[3]||'—'),R2(r[1])]));
     h+=await invList(inv,ninv);
   }
   return h;
@@ -637,8 +641,8 @@ async function drill(key){
     if(p[1]==='ec'){L=L.filter(r=>r[1]===+p[2]&&r[2]===p[3]);t=`المطالبات — ${D.ents[+p[2]]} · ${p[3]}`}
     L.sort((a,b)=>b[6]-a[6]);const tot=L.reduce((t,r)=>t+r[6],0);
     $('mbody').innerHTML=`<h3>${esc(t)}</h3><div class="note" style="margin-top:2px">${N(L.length)} مطالبة لها رقم طلب تنفيذ · ${R2(tot)} ريال · اضغط رقم الطلب لعرض تفاصيله (المطالبات بدون رقم طلب لا تظهر في القائمة)</div>`+
-      table([{t:'#'},{t:'رقم الطلب'},{t:'الجهة'},{t:'نوع الملف'},{t:'الحالة'},{t:'أصل المطالبة'},{t:'رقم العقد'},{t:'المبلغ (ريال)',n:1}],
-        L.slice(0,500).map((r,k)=>[k+1,qn(r[0]),esc(D.ents[r[1]]),esc(r[2]),esc(r[4]),esc(r[5]),esc(r[7]||'—'),R2(r[6])]));
+      table([{t:'#'},{t:'رقم الطلب'},{t:'الجهة'},{t:'البند'},{t:'نوع الملف'},{t:'الحالة'},{t:'أصل المطالبة'},{t:'رقم العقد'},{t:'المبلغ (ريال)',n:1},{t:'المحوّل (ريال)',n:1}],
+        L.slice(0,500).map((r,k)=>[k+1,qn(r[0]),esc(D.ents[r[1]]),esc(r[9]||'غير محدد'),esc(r[2]),esc(r[4]),esc(r[5]),esc(r[7]||'—'),R2(r[6]),r[10]?R2(r[10]):'—']));
   }else if(p[0]==='ef'){
     const L=(DR.ef[p[1]]||[]).filter(r=>entOk(fe,r[1]));
     const rows=p[1]==='بانتظار تحويل الأموال'?L.slice().sort((a,b)=>(b[5]-b[6])-(a[5]-a[6])):L;

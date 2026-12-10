@@ -130,6 +130,7 @@ for path, dent in cfg['exec']:
                     if k in c: return j
         cs, ca, cn, cc = col('الحالة'), col('مبلغ المطالبة', 'المبلغ المطالب'), col('رقم طلب التنفيذ', 'رقم التنفيذ'), col('رقم العقد')
         ct = col('نوع العقد', 'نوع السند', 'اصل المطالبة', 'أصل المطالبة')
+        cacc = col('اسم حساب الإيراد')
         fi = [j for j, c in enumerate(h) if 'فواتير' in c]
         cat = 'أحكام' if 'احكام' in sh.replace('أ', 'ا') else 'عقود فرص' if 'فرص' in sh else 'عقود ومحررات'
         e0 = dent
@@ -143,10 +144,32 @@ for path, dent in cfg['exec']:
             except Exception: a = 0
             x = EXR.setdefault(no, {'t': 'المنصات المشتركة', 'no': no, 'cat': cat, 'st': str(r[cs]).strip()[:80], 'a': a,
                                      'ct': digits(r[cc]) if cc is not None else '', 'typ': str(r[ct]).strip()[:40] if ct is not None else '',
-                                     'sh': sh.strip(), 'e': e0, 'inv': []})
+                                     'sh': sh.strip(), 'e': e0, 'acc': str(r[cacc]).strip() if cacc is not None and r[cacc] not in (None, '') else '', 'btr': [], 'inv': []})
             for v in invs:
                 if v not in x['inv']: x['inv'].append(v)
 print('claims+eefaa', len(EXR), flush=True)
+
+
+# ---------------- تحويلات البنك المركزي (ملف العمل المشترك): تاريخ التحويل والبند لكل رقم تنفيذ
+if cfg.get('bank_transfers'):
+    rows = rows_of(cfg['bank_transfers'], 'التحويلات')
+    h = [str(x).strip() for x in rows[0]]; g = lambda c: h.index(c) if c in h else None
+    for r in rows[1:]:
+        no = digits(r[g('رقم التنفيذ')])
+        if not no or not re.fullmatch(r'\d{5,}', no): continue
+        try: a = float(str(r[g('المبلغ')]).replace(',', ''))
+        except Exception: a = 0
+        accn, itn = str(r[g('اسم حساب الإيراد')] or '').strip(), str(r[g('البند')] or '').strip()
+        x = EXR.get(no)
+        if x is None:
+            x = EXR[no] = {'t': 'المنصات المشتركة', 'no': no, 'cat': 'تحويل بنكي', 'st': str(r[g('حالة أمر التنفيذ')] or '').strip(), 'a': 0,
+                           'ct': digits(r[g('رقم العقد')]), 'typ': '', 'sh': 'التحويلات', 'e': ent_of(r[g('الجهة')]), 'acc': '', 'btr': [], 'inv': []}
+        x.setdefault('btr', []).append([d10(r[g('تاريخ التحويل')]), round(a, 2), accn, itn])
+        if accn and not x.get('acc'): x['acc'] = accn
+        if itn and not x.get('item'): x['item'] = itn
+        v = digits(r[g('رقم الفاتورة')])
+        if re.fullmatch(r'\d{6,}', v) and v not in x['inv']: x['inv'].append(v)
+    print('bank transfers linked', sum(1 for x in EXR.values() if x.get('btr')), flush=True)
 
 # ---------------- ربط الفواتير بطلباتها
 INVX = collections.defaultdict(list)
@@ -165,11 +188,21 @@ def rec_out(inv, r):
     L = [[di('acc', a), i, round(v, 2)] for (a, i), v in r['L'].items()]
     rs = 1 if r['rs'].startswith('رُفعت') else r['rs']
     return [0 if r['s'] == 'بلدي' else 1, r['e'], STC[r['st']], dd(r['iss']), dd(r['pay']), dd(r['can']), rs, L, r['sn'], INVX.get(inv, [])]
+ITN = ['الاستثمار', 'التأجير المؤقت', 'الجزاءات والغرامات', 'الرسوم', 'الإيواء', 'التبغ', 'الإيرادات المختلفة', 'الضريبة', 'غير محدد']
+def citem_name(x):
+    if x.get('item'): return x['item']
+    t = (x.get('acc') or '') + ' ' + (x.get('typ') or '')
+    if 'إيواء' in t or 'ايواء' in t: return 'الإيواء'
+    if 'تبغ' in t: return 'التبغ'
+    if any(k in t for k in ['عقد', 'فرص', 'ورقي', 'تأجير', 'ريع']): return 'الاستثمار'
+    if 'جزاء' in t or 'غرام' in t: return 'الجزاءات والغرامات'
+    return 'غير محدد'
 def ex_out(x):
     if x['t'] == 'إيفاء':
         return [0, di('st', x['st']), dd(x['sd']), dd(x['snd']), x['sn'], di('pl', x['pl']), round(x['r'], 2), round(x['p'], 2),
                 round(x['m'], 2), round(x['tr'], 2), x['inv'][:40], len(x['inv'])]
-    return [1, x['cat'], di('st', x['st']), round(x['a'], 2), x['ct'], di('typ', x['typ']), di('sh', x['sh']), x['inv'][:40], len(x['inv'])]
+    return [1, x['cat'], di('st', x['st']), round(x['a'], 2), x['ct'], di('typ', x['typ']), di('sh', x['sh']), x['inv'][:40], len(x['inv']),
+            citem_name(x), di('acc', x.get('acc', '')), x.get('btr', [])]
 
 import shutil; shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(f'{OUT}/i', exist_ok=True); os.makedirs(f'{OUT}/x', exist_ok=True)
@@ -207,8 +240,9 @@ def eg(st):
     if 'الافصاح' in st or 'إفصاح' in st: return 'إفصاح'
     if 'امر تنفيذ' in st or 'أمر تنفيذ' in st: return 'صدر أمر التنفيذ'
     return 'إجراءات أخرى'
-CL = [[no, x['e'], x['cat'], st_norm(x['st']), x['st'], x['typ'] or 'غير محدد', round(x['a'], 2), x['ct'], len(x['inv'])]
-      for no, x in EXR.items() if x['t'] != 'إيفاء']
+CL = [[no, x['e'], x['cat'], st_norm(x['st']), x['st'], x['typ'] or 'غير محدد', round(x['a'], 2), x['ct'], len(x['inv']), citem_name(x),
+       round(sum(t[1] for t in x.get('btr', [])), 2)]
+      for no, x in EXR.items() if x['t'] != 'إيفاء' and x['cat'] != 'تحويل بنكي']
 EFG = collections.defaultdict(list)
 for no, x in EXR.items():
     if x['t'] == 'إيفاء':
