@@ -549,21 +549,26 @@ const qn=n=>`<a class="qn" data-q="${esc(n)}">${esc(n)}</a>`;
 
 /* ---------- البحث برقم الفاتورة أو التنفيذ ---------- */
 const LK={i:{},x:{}};let DICT=null;
-async function gz(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);
+let PAKO=null;
+function loadPako(){return PAKO||(PAKO=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js';sc.onload=()=>ok(window.pako);sc.onerror=()=>no(new Error('pako'));document.head.appendChild(sc)}))}
+async function gz(url){const r=await fetch(url);if(!r.ok){const e=new Error('http '+r.status);e.http=r.status;throw e}
   const b=atob((await r.text()).trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
-  const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(ds).text())}
+  if(typeof DecompressionStream==='function'){const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(ds).text())}
+  const pk=await loadPako();return JSON.parse(pk.ungzip(u,{to:'string'}))}
 async function shard(t,k){const sh=k.slice(-2).padStart(2,'0');if(!LK[t][sh])LK[t][sh]=gz(`lk/${t}/${sh}.txt`);return LK[t][sh]}
 async function lookup(q){
   q=String(q).replace(/\D/g,'');if(q.length<4){openM('<div class="empty">اكتب رقم فاتورة أو رقم طلب تنفيذ صحيح</div>');return}
   openM('<div class="empty">جاري البحث…</div>');
   try{
-    if(!DICT)DICT=await (await fetch('lk/dict.json')).json();
+    if(!DICT){const rr=await fetch('lk/dict.json');if(!rr.ok){const e=new Error('http '+rr.status);e.http=rr.status;throw e}DICT=await rr.json()}
     const [I,X]=await Promise.all([shard('i',q),shard('x',q)]);
     const inv=I[q],ex=X[q];let h='';
     if(inv)h+=await invHTML(q,inv);
     if(ex)h+=await exHTML(q,ex);
     $('mbody').innerHTML=h||`<h3>${esc(q)}</h3><div class="empty">لا توجد فاتورة أو طلب تنفيذ بهذا الرقم في بيانات اللوحة</div>`;
-  }catch(e){$('mbody').innerHTML='<div class="empty">تعذّر تحميل بيانات البحث</div>'}
+  }catch(e){LK.i={};LK.x={};$('mbody').innerHTML=(e&&e.http===404)||(e&&/404/.test(e.message))
+    ?'<div class="empty">بيانات البحث غير متاحة في هذه النسخة من اللوحة.<br>استخدمي رابط اللوحة على Claude للبحث برقم الفاتورة أو الطلب.</div>'
+    :`<div class="empty">تعذّر تحميل بيانات البحث — حدّثي الصفحة وأعيدي المحاولة<br><small>${esc(e&&e.message||'')}</small></div>`}
 }
 const DSTL=['مسددة','غير مسددة','ملغاة'];
 async function invHTML(q,r){
