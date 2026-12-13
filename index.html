@@ -595,7 +595,7 @@ button.f{cursor:pointer;flex:none}
           <circle id="gArc" cx="66" cy="66" r="54" fill="none" stroke="url(#rgG)" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 66 66)"/>
           <circle cx="66" cy="66" r="40" fill="#f5faf7"/><text id="gTxt" x="66" y="70" text-anchor="middle" font-size="21" font-weight="700" fill="#0b5a4b" direction="ltr"></text><text x="66" y="87" text-anchor="middle" font-size="9.5" fill="#6f7f7a">محقق</text></svg>
         <div class="rl">
-          <div class="k1"><span>المحصّل</span><b><span class="sar"></span><span id="gV"></span> م</b></div>
+          <div class="k1"><span>المحصّل الفعلي</span><b><span class="sar"></span><span id="gV"></span> م</b></div>
           <div><span id="gLbl">المستهدف</span><b><span class="sar"></span><span id="gT"></span> م</b></div>
           <div><span id="gRl">المتبقي</span><b><span class="sar"></span><span id="gR"></span> م</b></div>
         </div>
@@ -609,7 +609,7 @@ button.f{cursor:pointer;flex:none}
           <circle id="btArc" cx="66" cy="66" r="54" fill="none" stroke="url(#rgB)" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 66 66)"/>
           <circle cx="66" cy="66" r="40" fill="#f5faf7"/><text id="bt" x="66" y="70" text-anchor="middle" font-size="22" font-weight="700" fill="#1f6b5d" direction="ltr"></text><text x="66" y="87" text-anchor="middle" font-size="9.5" fill="#6f7f7a">من المستهدف</text></svg>
         <div class="rl">
-          <div class="k1"><span>المفوتر</span><b><span class="sar"></span><span id="btV"></span> م</b></div>
+          <div class="k1"><span>مبلغ الفاتورة</span><b><span class="sar"></span><span id="btV"></span> م</b></div>
           <div><span>المستهدف</span><b><span class="sar"></span><span id="btT"></span> م</b></div>
           <div><span id="btRl">المتبقي</span><b><span class="sar"></span><span id="btR"></span> م</b></div>
         </div>
@@ -739,6 +739,8 @@ function debt(){ const o={t:0,nodate:true,nostatus:true}, H=agg(o,r=>r.y<=2025),
    وملف المديونيات المدموج (توزيع البلديات) وملف المحصّل من التنفيذ 2026 (النمط الشهري)
    الإجماليات حسب البند والجهة تطابق البطاقة؛ التوزيع الشهري وعلى البلديات تقديري
    ============================================================ */
+/* المفوتر (مبلغ الفاتورة) من البطاقة — أساس نسبة تحقيق المستهدف */
+const CARD_INV=[[590678390.28, 25481750.29, 164365151.01, 162658094.78, 253617186.84, 6046977.04, 67931187.7], [100720833.2, 858352.92, 22310886.1, 33769128.18, 12076425.46, 812597.37, 431156.01]];
 const ASOF='10-12-2026', ASOF_M=12, ASOF_F=0.32, PERIOD_TXT='من 31-12-2025 حتى 10-12-2026'; /* بطاقة الإيرادات الأسبوعية 10-12-2026 — شاملة التنفيذ القضائي */
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 const R=rng(20261126);
@@ -788,6 +790,8 @@ const CARD=[[ /* الأمانة */
   [9031392.86,8617140.11,1520671.78,0.0,123107.48,138183.09,414252.75,440968.75,19417883.99,4495540.0],
   [519129.06,510450.01,90079.41,0.0,102497.46,18868.0,8679.05,392783.54,5296868.26,624431.0],
   [410827.01,405827.01,13716.88,0.0,269.0,20060.0,5000.0,167072.0,70861.7,693110.0]]];
+/* معامل تحويل المفوتر للفترة إلى مبلغ الفاتورة (شامل الضريبة والرسم) لكل جهة وبند */
+const KI=CARD_INV.map((g,gi)=>g.map((v,ii)=>{const c=CARD[gi][ii], bp=c[0]+c[3]+c[4]+c[5]; return bp?v/bp:1;}));
 /* التنفيذ القضائي (الأعمدة 4 و6): القيمة السابقة من بطاقة 26-11-2026 إلى حين وصول الملف المحدّث */
 const EXEC_OLD=false;
 const DEBT_ASOF='02-12-2026'; /* ملف المديونيات المحدث: الفواتير القائمة الصادرة قبل 2026 (ملزم وغير ملزم) */
@@ -1012,11 +1016,11 @@ function ym(o){
 /* المصطلحات كما في البطاقة: cc = محصل فواتير السنة شامل الرسم البلدي · un = غير المحصّل · b = المفوتر (مفوتر 2026 + المحصّل من فواتير سابقة + التنفيذ القضائي) */
 /* الرسم البلدي 15% يقع على فواتير بلدي فقط */
 function feK(r,o){ if(o&&o.nostatus) return 1; const v=(o&&('v' in o))?o.v:F.v; return v===''||v===undefined?1:v===0?(r.ef?1/r.ef:0):0; }
-function fin(a){ a.cc=a.ccn+a.fe; a.un=Math.max(0,a.b0-a.ccn); a.b=a.b0+a.ce+a.cd; a.coll=a.cc+a.cd+a.ce; a.cr=(a.cc+a.un)?a.cc/(a.cc+a.un)*100:0; return a; }
+function fin(a){ a.cc=a.ccn+a.fe; a.un=Math.max(0,a.b0-a.ccn); a.b=a.b0+a.ce+a.cd; a.coll=a.cc+a.cd+a.ce; a.net=a.coll-a.fe; a.bi=a.bi||0; a.cr=(a.cc+a.un)?a.cc/(a.cc+a.un)*100:0; return a; }
 function agg(o,extra){
-  const a={b0:0,ccn:0,fe:0,cd:0,ce:0,ceY:0,ceD:0,n0:0,n1:0,bA:0,bB:0,rows:0}, np=o&&o.nopay;
+  const a={b0:0,ccn:0,fe:0,cd:0,ce:0,ceY:0,ceD:0,n0:0,n1:0,bA:0,bB:0,rows:0,bi:0}, np=o&&o.nopay;
   for(const r of ROWS){ const w=match(r,o); if(!w||(extra&&!extra(r))) continue; const p=part(r,o); if(!p) continue;
-    const b=p.b*w, wp=w*(np?1:pW(r.pk)), ce=p.ce*wp; a.b0+=b; a.ccn+=p.cc*wp; a.fe+=p.fe*wp*feK(r,o); a.cd+=p.cd*wp; a.ce+=ce; a.ceY+=ce*r.ys; a.ceD+=ce*(1-r.ys); a.rows++; if(r.t===0)a.n0+=r.n*p.f*w; else a.n1+=r.n*p.f*w;
+    const b=p.b*w, wp=w*(np?1:pW(r.pk)), ce=p.ce*wp; a.b0+=b; a.ccn+=p.cc*wp; a.fe+=p.fe*wp*feK(r,o); a.cd+=p.cd*wp; a.ce+=ce; a.ceY+=ce*r.ys; a.ceD+=ce*(1-r.ys); a.bi+=(b+p.cd*wp+ce)*KI[ENT[r.e].am?0:1][r.i]; a.rows++; if(r.t===0)a.n0+=r.n*p.f*w; else a.n1+=r.n*p.f*w;
     if(ENT[r.e].am)a.bA+=b; else a.bB+=b; }
   return fin(a);
 }
@@ -1110,19 +1114,19 @@ function render(){
 
   /* نسبة تحقيق المستهدف */
   const tM=target('mof',o);
-  const gp=tM?A.coll/tM*100:null;
+  const gp=tM?A.net/tM*100:null;
   $('gArc').setAttribute('stroke-dasharray',(gp===null?0:Math.min(100,gp))+' 100');
   $('gArc').style.opacity=gp?1:0;
   $('gTxt').textContent=gp===null?'—':gp.toFixed(2)+'%';
   $('gLbl').textContent=('y' in o)?`المقدر ${y}`:'المقدر للفترة';
-  $('gT').textContent=tM?fm(tM):'—'; $('gV').textContent=fm(A.coll); $('gR').textContent=tM?(A.coll>tM?'+':'')+fm(Math.abs(tM-A.coll)):'—'; $('gRl').textContent=tM&&A.coll>tM?'الفائض عن المقدر':'المتبقي'; $('gR').parentElement.style.color=tM&&A.coll>tM?'var(--ok)':'';
+  $('gT').textContent=tM?fm(tM):'—'; $('gV').textContent=fm(A.net); $('gR').textContent=tM?(A.net>tM?'+':'')+fm(Math.abs(tM-A.net)):'—'; $('gRl').textContent=tM&&A.net>tM?'الفائض عن المقدر':'المتبقي'; $('gR').parentElement.style.color=tM&&A.net>tM?'var(--ok)':'';
 
   /* نسبة المحقق */
-  const AY=agg({y}), tmY=target('mom',{y}), btNow=tmY?AY.b/tmY*100:null;
-  const tmP=hasPY?target('mom',{y:py}):null, btPrev=tmP?agg({y:py}).b/tmP*100:null;
+  const AY=agg({y}), tmY=target('mom',{y}), btNow=tmY?AY.bi/tmY*100:null;
+  const tmP=hasPY?target('mom',{y:py}):null, btPrev=tmP?agg({y:py}).bi/tmP*100:null;
   $('bt').textContent=btNow===null?'—':Math.round(btNow)+'%';
   setDelta('btd',(btNow!==null&&btPrev!==null)?btNow-btPrev:null,'%',0);
-  $('btV').textContent=fm(AY.b); $('btT').textContent=tmY?fm(tmY):'—'; $('btR').textContent=tmY?(AY.b>tmY?'+':'')+fm(Math.abs(tmY-AY.b)):'—'; $('btRl').textContent=tmY&&AY.b>tmY?'الفائض عن المستهدف':'المتبقي';
+  $('btV').textContent=fm(AY.bi); $('btT').textContent=tmY?fm(tmY):'—'; $('btR').textContent=tmY?(AY.bi>tmY?'+':'')+fm(Math.abs(tmY-AY.bi)):'—'; $('btRl').textContent=tmY&&AY.bi>tmY?'الفائض عن المستهدف':'المتبقي';
   $('btArc').setAttribute('stroke-dasharray',(btNow?Math.min(100,btNow):0)+' 100'); $('btArc').style.opacity=btNow?1:0;
 
   /* معدل التغطية والمصروفات */
@@ -1155,8 +1159,8 @@ function drawCovSum(){
 /* أداء الإيرادات حسب نوع الإيراد */
 let PERF_D=[];
 /* مصدرا المستهدف: يُعرضان معًا، والضغط على أحدهما يعرضه وحده */
-const MC={mof:{c:'#0e6b57',n:'المحصّل',nl:'الإيرادات المحصّلة',t:'وزارة المالية',tw:'مقدر',tw2:'المقدر',pf:'#e4f1ee',pt:'#1f6b5d',v:a=>a.coll},
-          mom:{c:'#3b8f80',n:'المفوتر',nl:'الإيرادات المفوترة',t:'وزارة البلديات والإسكان',tw:'مستهدف',tw2:'المستهدف',pf:'#e6f2f6',pt:'#2c6476',v:a=>a.b}};
+const MC={mof:{c:'#0e6b57',n:'المحصّل الفعلي',nl:'المحصّل الفعلي (دون الرسم البلدي)',t:'وزارة المالية',tw:'مقدر',tw2:'المقدر',pf:'#e4f1ee',pt:'#1f6b5d',v:a=>a.net},
+          mom:{c:'#3b8f80',n:'المفوتر (مبلغ الفاتورة)',nl:'المفوتر (مبلغ الفاتورة)',t:'وزارة البلديات والإسكان',tw:'مستهدف',tw2:'المستهدف',pf:'#e6f2f6',pt:'#2c6476',v:a=>a.bi}};
 const PW=916, PH=330;
 function setSrc(k){ SRC=k; $('srcSeg').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x.dataset.k===k)); drawPerf(); }
 function drawPerf(){
@@ -1411,15 +1415,15 @@ const INFO={
     note:()=>'تُستبعد الفواتير الملغاة من حساب المديونية.', src:'الإيرادات'},
   gauge:{tag:'بطاقة مؤشر',t:'نسبة تحقيق المقدر',
     d:['تعرض نسبة تحقيق مقدر وزارة المالية ضمن نطاق الفلاتر، ويظهر المستهدف أسفل الحلقة بالمليون ﷼.'],
-    f:[FR('نسبة التحقيق','الإيرادات المحصّلة','مقدر وزارة المالية لفترة القياس')],
-    live:()=>{const A=agg(EXO()), t=target('mof',EXO()), tm=target('mom',EXO()); return [['الإيرادات المحصّلة',S(A.coll)],['مقدر وزارة المالية',t?S(t):'—'],['نسبة التحقيق',t?P(A.coll/t*100,2):'—',1],['للمقارنة: الإيرادات المفوترة ÷ مستهدف وزارة البلديات والإسكان',tm?P(A.b/tm*100,2):'—']];}, src:'الإيرادات',
+    f:[FR('نسبة التحقيق','المحصّل الفعلي (دون الرسم البلدي، شامل التنفيذ القضائي)','مقدر وزارة المالية لفترة القياس')],
+    live:()=>{const A=agg(EXO()), t=target('mof',EXO()), tm=target('mom',EXO()); return [['المحصّل الفعلي (دون الرسم البلدي)',S(A.net)],['مقدر وزارة المالية',t?S(t):'—'],['نسبة التحقيق',t?P(A.net/t*100,2):'—',1],['للمقارنة: المفوتر (مبلغ الفاتورة) ÷ مستهدف وزارة البلديات والإسكان',tm?P(A.bi/tm*100,2):'—']];}, src:'الإيرادات',
     note:()=>F.q?'لا ترتبط الفاتورة الواحدة بمستهدف، لذلك لا تظهر النسبة عند البحث برقم الفاتورة.':null},
   perf:{tag:'رسم بياني',t:'أداء الإيرادات حسب نوع الإيراد',
     d:()=>{const mom=SRC==='mom', v=mom?'الإيرادات المفوترة':'الإيرادات المحصّلة', t=mom?'مستهدف وزارة البلديات والإسكان':'مقدر وزارة المالية';
       return ['يقارن الرسم '+v+' لكل بند رئيسي بـ'+t+' (يُختار المصدر من زر «مصدر المستهدف»).','الجزء الأخضر من العمود: '+v+'، والجزء الرمادي: المتبقي من المستهدف، والقيم داخل الأعمدة بالمليون ﷼. والقيمة أعلى كل عمود: المستهدف السنوي للبند بـ﷼.','البطاقات أعلى الرسم: المستهدف السنوي، وقيمة العام الحالي، وقيمة الفترة المماثلة من العام السابق، ونسبة النمو.',T_BANDS];},
-    f:()=>SRC==='mom'?[FR('نسبة التحقيق','الإيرادات المفوترة للبند','مستهدف وزارة البلديات والإسكان السنوي للبند'),FR('نسبة النمو','قيمة العام الحالي − قيمة الفترة المماثلة من العام السابق','قيمة الفترة المماثلة من العام السابق'),'حيث: '+T_BILLED]
-      :[FR('نسبة التحقيق','الإيرادات المحصّلة للبند','مقدر وزارة المالية السنوي للبند'),FR('نسبة النمو','قيمة العام الحالي − قيمة الفترة المماثلة من العام السابق','قيمة الفترة المماثلة من العام السابق'),'حيث: الإيرادات المحصّلة للبند = إجمالي المحصّل في العام المالي الحالي حسب نوع البند الرئيسي.'],
-    live:()=>{const y=CY(), mom=SRC==='mom', m=mom?'الإيرادات المفوترة':'الإيرادات المحصّلة', v=a=>mom?a.b:a.coll, T=target(SRC,{y}), V=v(agg({y})), VP=YEARS.includes(y-1)?v(agg({y:y-1})):null;
+    f:()=>SRC==='mom'?[FR('نسبة التحقيق','المفوتر (مبلغ الفاتورة) للبند','مستهدف وزارة البلديات والإسكان السنوي للبند'),FR('نسبة النمو','قيمة العام الحالي − قيمة الفترة المماثلة من العام السابق','قيمة الفترة المماثلة من العام السابق'),'حيث: '+T_BILLED]
+      :[FR('نسبة التحقيق','المحصّل الفعلي (دون الرسم البلدي) للبند','مقدر وزارة المالية السنوي للبند'),FR('نسبة النمو','قيمة العام الحالي − قيمة الفترة المماثلة من العام السابق','قيمة الفترة المماثلة من العام السابق'),'حيث: الإيرادات المحصّلة للبند = إجمالي المحصّل في العام المالي الحالي حسب نوع البند الرئيسي.'],
+    live:()=>{const y=CY(), mom=SRC==='mom', m=mom?'المفوتر (مبلغ الفاتورة)':'المحصّل الفعلي', v=a=>mom?a.bi:a.net, T=target(SRC,{y}), V=v(agg({y})), VP=YEARS.includes(y-1)?v(agg({y:y-1})):null;
       return [['مصدر المستهدف',mom?'وزارة البلديات والإسكان':'وزارة المالية'],['المستهدف السنوي '+y,T?S(T):'—'],[m+' '+y,S(V)],[m+' '+(y-1),VP===null?'—':S(VP)],['نسبة النمو',VP?((V/VP-1)*100>=0?'+':'')+P((V/VP-1)*100):'—'],['نسبة التحقيق',T?P(V/T*100):'—',1]];},
     note:()=>'اضغط على أي عمود لعرض تفاصيل البند.', src:'الإيرادات'},
   top:{tag:'رسم بياني',t:'أعلى وأقل إيراد حسب البند الفرعي',
@@ -1586,7 +1590,7 @@ INFO.filters.d=['تحدد الفلاتر نطاق البيانات الذي تُ
   'تاريخ الدفع: يحدد فترة السداد؛ عند تحديده تُحتسب المبالغ المحصّلة التي سُددت خلال تلك الفترة فقط، وتبقى الإيرادات المفوترة حسب تاريخ الإنشاء (أو سنة الدفع المختارة إن لم يُحدد تاريخ الإنشاء).',
   'تاريخ الإنشاء وتاريخ الإلغاء: قائمة متدرجة (السنة ← الربع ← الشهر ← اليوم)، ويمكن تحديد أكثر من سنة أو ربع أو شهر أو يوم. عند تحديد تاريخ الإلغاء يقتصر العرض على الفواتير الملغاة في تلك الفترة.',
   'رقم الفاتورة · الجهة (أمانة أو بلديات) · البلدية · البند الرئيسي · البند الفرعي · نوع البند (ملزم، غير ملزم) · نوع الفاتورة · حالة الفاتورة (محصّل = مسدد ومسوى، غير محصّل = غير مسدد وغير مسوى، ملغي).'];
-INFO.gauge.live=()=>{const o=EXO(), A=agg(o), t=target('mof',o), tm=target('mom',o); return [['الفترة',perLabel()],['الإيرادات المحصّلة',S(A.coll)],['مقدر وزارة المالية',t?S(t):'—'],['نسبة التحقيق',t?P(A.coll/t*100,2):'—',1],['للمقارنة: الإيرادات المفوترة ÷ مستهدف وزارة البلديات والإسكان',tm?P(A.b/tm*100,2):'—']];};
+INFO.gauge.live=()=>{const o=EXO(), A=agg(o), t=target('mof',o), tm=target('mom',o); return [['الفترة',perLabel()],['المحصّل الفعلي (دون الرسم البلدي)',S(A.net)],['مقدر وزارة المالية',t?S(t):'—'],['نسبة التحقيق',t?P(A.net/t*100,2):'—',1],['للمقارنة: المفوتر (مبلغ الفاتورة) ÷ مستهدف وزارة البلديات والإسكان',tm?P(A.bi/tm*100,2):'—']];};
 INFO.cov.d=['يعرض مدى تغطية الإيرادات المفوترة للميزانية التشغيلية المعتمدة؛ وبلوغ 100% يعني أن الإيرادات المفوترة تساوي الميزانية. وأسفلها نسب المصروفات: المصروفات الفعلية، ونسبة الصرف من الميزانية، ونسبة الإيرادات إلى المصروفات الفعلية.'];
 INFO.perf.d=()=>{const both=SRC==='both';
   return [both?'يعرض لكل بند رئيسي عمودين: الأيمن الإيرادات المحصّلة مقارنة بمقدر وزارة المالية، والأيسر الإيرادات المفوترة مقارنة بمستهدف وزارة البلديات والإسكان. اضغط على «وزارة المالية» أو «وزارة البلديات والإسكان» (في الأعلى أو في وسيلة الإيضاح) لعرض أحدهما وحده.'
@@ -1696,7 +1700,7 @@ function compDrill(k){
     ]};
 }
 function tgtDrill(kind){
-  const c=dctx(), val=a=>kind==='mof'?a.coll:a.b, MCk=MC[kind], T=target(kind,c.o), V=val(c.A), p=T?V/T*100:null;
+  const c=dctx(), val=a=>kind==='mof'?a.net:a.bi, MCk=MC[kind], T=target(kind,c.o), V=val(c.A), p=T?V/T*100:null;
   const Ty=target(kind,{y:c.y,qq:'',mo:''}), Tp=c.hp?target(kind,{y:c.py,qq:'',mo:''}):null;
   let cu=0, cp=0; const cum=c.M.map(m=>(cu+=val(m))/1e6), cumP=c.MP?c.MP.map(m=>(cp+=val(m))/1e6):null, tl=MONTHS.map((x,i)=>Ty*(i+1)/12/1e6);
   const pI=ITEMS.map((it,i)=>{const t=target(kind,c.o,ii=>ii===i), v=val(c.I[i]); return {n:it.n,v:t?v/t*100:0,t};}).filter(r=>r.t>0).sort((a,b)=>b.v-a.v);
@@ -1771,8 +1775,8 @@ const SPLIT={
   c2:o=>{const A=agg(o); return {big:mil(A.cd),sh:A.cd,rows:[['الحصة من محصّل الجهة',P(div(A.cd,A.coll)*100)],['إجمالي محصّل الجهة',fm(A.coll)+' م']]};},
   c3:o=>{const A=agg(o); return {big:mil(A.ceY),sh:A.ceY,rows:[['الحصة من محصّل الجهة',P(div(A.ceY,A.coll)*100)],['إجمالي التنفيذ القضائي',fm(A.ce)+' م']]};},
   c4:o=>{const A=agg(o); return {big:mil(A.ceD),sh:A.ceD,rows:[['الحصة من محصّل الجهة',P(div(A.ceD,A.coll)*100)],['إجمالي التنفيذ القضائي',fm(A.ce)+' م']]};},
-  gauge:o=>{const A=agg(o), t=target('mof',o); return {big:t?P(A.coll/t*100,2):'—',sh:A.coll,ring:t?A.coll/t*100:0,rows:[['المحصّل',fm(A.coll)+' م'],['مقدر وزارة المالية',t?fm(t)+' م':'—'],[t&&A.coll>t?'الفائض عن المقدر':'المتبقي',t?sgn(A.coll-t)+' م':'—']]};},
-  bt:o=>{const A=agg(o), t=target('mom',o); return {big:t?P(A.b/t*100):'—',sh:A.b,ring:t?A.b/t*100:0,rows:[['المفوتر',fm(A.b)+' م'],['مستهدف الإسكان',t?fm(t)+' م':'—'],[t&&A.b>t?'الفائض عن المستهدف':'المتبقي',t?sgn(A.b-t)+' م':'—']]};},
+  gauge:o=>{const A=agg(o), t=target('mof',o); return {big:t?P(A.net/t*100,2):'—',sh:A.net,ring:t?A.net/t*100:0,rows:[['المحصّل الفعلي (دون الرسم البلدي)',fm(A.net)+' م'],['مقدر وزارة المالية',t?fm(t)+' م':'—'],[t&&A.net>t?'الفائض عن المقدر':'المتبقي',t?sgn(A.net-t)+' م':'—']]};},
+  bt:o=>{const A=agg(o), t=target('mom',o); return {big:t?P(A.bi/t*100):'—',sh:A.bi,ring:t?A.bi/t*100:0,rows:[['المفوتر (مبلغ الفاتورة)',fm(A.bi)+' م'],['مستهدف الإسكان',t?fm(t)+' م':'—'],[t&&A.b>t?'الفائض عن المستهدف':'المتبقي',t?sgn(A.b-t)+' م':'—']]};},
   dr:o=>{const D=debtAch(CY(),o); return {big:D.p===null?'—':P(D.p),sh:D.num,ring:D.p||0,rows:[['مسدد من فواتير سابقة',fm(D.A.cd)+' م'],['تنفيذ قضائي (سابقة)',fm(D.A.ceD)+' م'],['المديونيات القائمة',D.K===null?'—':fm(D.K)+' م'],['رصيد أول السنة',D.ob===null?'—':fm(D.ob)+' م']]};},
   cov:o=>{const y=CY(), oo=CVO(Object.assign({},o,{y})), b=agg(oo).b, bd=budget(oo), ex=expenses(oo), cv=div(b,bd)*100;
     return {big:P(cv,0),sh:b,ring:cv,rows:[['الإيرادات المفوترة',fm(b)+' م'],['الميزانية للفترة',fm(bd)+' م'],['المصروفات الفعلية',fm(ex)+' م'],['الفائض / العجز',sgn(b-ex)+' م']]};}
