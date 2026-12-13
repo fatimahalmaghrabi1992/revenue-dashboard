@@ -107,7 +107,9 @@ tbody tr:hover{background:color-mix(in srgb,var(--lime) 10%,transparent)}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--lc);margin-inline-end:5px;vertical-align:-1px}
 .empty{padding:30px;text-align:center;color:var(--mut)}
 .more{font:inherit;font-size:13px;margin-top:8px;border:1px solid var(--line);background:none;color:var(--dg);border-radius:8px;padding:6px 12px;cursor:pointer}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1180px){.grid{grid-template-columns:minmax(0,1fr)}}
+td:first-child{white-space:nowrap}
+@media(max-width:600px){td:first-child{white-space:normal;min-width:90px}}
 @media(max-width:600px){table{font-size:12.5px}th,td{padding:6px 4px}select{min-width:0;width:100%}.filters label{flex:1 1 45%}.logo{height:44px}}
 </style>
 
@@ -342,9 +344,9 @@ function debt(){
     kpi('إجمالي المديونيات',M(S.q+M_(S)),'قائمة + قيد المعالجة','var(--dg)')+
     kpi('مديونيات فواتير قائمة',M(S.q),`${N(S.nq)} فاتورة · منها 2026: ${M(q26)}`,'var(--teal)')+
     kpi('مديونيات قيد المعالجة',M(M_(S)),'لدى التنفيذ القضائي ولم تُحوّل','var(--amb)')+
-    kpi('ملغاة للتنفيذ ولم تُرفع',M(S.m1),'فواتير ملغاة بلا طلب في إيفاء','var(--bad)')+
+    kpi('ملغاة للتنفيذ ولم تُرفع',M(S.m1),'فواتير ملغاة بلا طلب في إيفاء · اضغط للقائمة','var(--bad)','مليون','m1')+
     kpi('مرفوعة في إيفاء',M(S.m2),'المطلوب ناقص المحوّل','#c98a1a')+
-    kpi('مطالبات تحت التنفيذ',M(S.m3),'عقود وأحكام لم تُسدَّد','#b07a12')+
+    kpi('مطالبات تحت التنفيذ',M(S.m3),'عقود وأحكام لم تُسدَّد','#b07a12','مليون','cl|all|')+
     kpi('حُصّلت عبر التنفيذ',M(X_(S)),`إيفاء ${M(S.x1)} · مطالبات ${M(S.x2)}`,'#7fb236');
   const YR=[...byY].sort((a,b)=>(b[0]||-1)-(a[0]||-1)),my=Math.max(...YR.map(([,x])=>x.q+M_(x)+X_(x)),1);
   const sb=x=>`<div class="bar" style="height:14px;min-width:90px;display:flex;flex-direction:row;background:var(--track)"><i style="position:static;width:${x.q/my*100}%;background:var(--dg);border-radius:0"></i><i style="position:static;width:${M_(x)/my*100}%;background:var(--amb);border-radius:0"></i><i style="position:static;width:${X_(x)/my*100}%;background:var(--lime);border-radius:0"></i></div>`;
@@ -639,7 +641,7 @@ let DR=null;
 async function drill(key){
   openM('<div class="empty">جاري التحميل…</div>');
   try{if(!DR)DR=await (await fetch('lk/drill.json')).json()}catch(e){$('mbody').innerHTML='<div class="empty">تعذّر التحميل</div>';return}
-  const p=key.split('|'),fe=$('e-ent').value;
+  const p=key.split('|'),fe=p[0]==='cl'&&$('v-debt').hidden===false?$('d-ent').value:$('e-ent').value;
   if(p[0]==='cl'){
     const fc=$('e-cat').value,fs=$('e-st').value;let t='المطالبات';
     let L=DR.cl.filter(r=>entOk(fe,r[1])&&(fc===''||fc===r[2])&&(fs===''||fs===r[3]));
@@ -650,6 +652,13 @@ async function drill(key){
     $('mbody').innerHTML=`<h3>${esc(t)}</h3><div class="note" style="margin-top:2px">${N(L.length)} مطالبة لها رقم طلب تنفيذ · ${R2(tot)} ريال · اضغط رقم الطلب لعرض تفاصيله (المطالبات بدون رقم طلب لا تظهر في القائمة)</div>`+
       table([{t:'#'},{t:'رقم الطلب'},{t:'الجهة'},{t:'البند'},{t:'نوع الملف'},{t:'الحالة'},{t:'أصل المطالبة'},{t:'رقم العقد'},{t:'المبلغ (ريال)',n:1},{t:'المحوّل (ريال)',n:1}],
         L.slice(0,500).map((r,k)=>[k+1,qn(r[0]),esc(D.ents[r[1]]),esc(r[9]||'غير محدد'),esc(r[2]),esc(r[4]),esc(r[5]),esc(r[7]||'—'),R2(r[6]),r[10]?R2(r[10]):'—']));
+  }else if(p[0]==='m1'){
+    const fe2=$('d-ent').value,fi2=$('d-item').value,fy2=$('d-year').value;
+    const L=(DR.m1||[]).filter(r=>entOk(fe2,r[1])&&(fi2===''||+fi2===r[2])&&(fy2===''||+fy2===+String(r[5]).slice(0,4)));
+    const tot=L.reduce((t,r)=>t+r[4],0);
+    $('mbody').innerHTML=`<h3>فواتير ملغاة للتنفيذ ولم تُرفع في إيفاء</h3><div class="note" style="margin-top:2px">${N(L.length)} فاتورة · ${R2(tot)} ريال · فواتير بلدي ملغاة بسبب الرفع لديوان المظالم، ورقم مخالفتها غير موجود في تقرير طلبات إيفاء (${fd(D.dates.eefaa)}). اضغط رقم الفاتورة لتفاصيلها.</div>`+
+      table([{t:'#'},{t:'رقم الفاتورة'},{t:'الجهة'},{t:'البند'},{t:'حساب الإيراد'},{t:'تاريخ الإصدار'},{t:'تاريخ الإلغاء'},{t:'رقم المخالفة'},{t:'المبلغ (ريال)',n:1}],
+        L.slice(0,1000).map((r,k)=>[k+1,qn(r[0]),esc(D.ents[r[1]]),esc(D.items[r[2]]),esc(r[3]),esc(fd(r[5])),esc(fd(r[6])),esc(r[7]||'—'),R2(r[4])]));
   }else if(p[0]==='ef'){
     const L=(DR.ef[p[1]]||[]).filter(r=>entOk(fe,r[1]));
     const rows=p[1]==='بانتظار تحويل الأموال'?L.slice().sort((a,b)=>(b[5]-b[6])-(a[5]-a[6])):L;

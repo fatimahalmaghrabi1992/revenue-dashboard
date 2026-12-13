@@ -252,7 +252,15 @@ for no, x in EXR.items():
         e = 0 if x['pl'] in ('المدينه المنوره', '') else ent_of('بلدية ' + x['pl'])
         EFG[eg(x['st'])].append([no, e, x['st'][:50], x['sd'], round(x['r'], 2), round(x['p'], 2), round(x['tr'], 2)])
 EFT = {k: sorted(v, key=lambda r: -r[4])[:400] for k, v in EFG.items()}
-json.dump({'cl': CL, 'ef': EFT}, open(f'{OUT}/drill.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+IFSN = {x['sn'] for x in EXR.values() if x['t'] == 'إيفاء'}
+M1 = []
+for inv, r in REC.items():
+    if r['st'] == 'ملغاة' and r['rs'].startswith('رُفعت') and not (r['sn'] and r['sn'] in IFSN):
+        L = [(a, i, v) for (a, i), v in r['L'].items()]
+        a, i, v = max(L, key=lambda z: z[2])
+        M1.append([inv, r['e'], i, a, round(sum(z[2] for z in L if z[1] != 7), 2), r['iss'], r['can'], r['sn']])
+M1.sort(key=lambda z: -z[4])
+json.dump({'cl': CL, 'ef': EFT, 'm1': M1}, open(f'{OUT}/drill.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
 st = collections.Counter(r['st'] for r in REC.values())
 print('invoices', len(REC), dict(st), 'with exec', sum(1 for v in INVX if v in REC), 'exec', len(EXR),
