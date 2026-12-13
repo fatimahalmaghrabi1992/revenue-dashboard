@@ -80,8 +80,11 @@ for kind, paths in list(cfg['balady'].items()) + [('debt_old', cfg.get('balady_u
                 str(r[iaa]).strip(), item_b(acc), float(r[irv] or 0), digits(r[isn]) if isn is not None else '')
     print('balady', kind, len(REC), flush=True)
 
+aseen = set()
 for kind, paths in cfg['amana'].items():
     for p in paths:
+        if p in aseen: continue
+        aseen.add(p)
         rows = rows_of(p)
         hi = next(i for i, r in enumerate(rows[:10]) if 'القيمة' in [str(x).strip() for x in r])
         h = [str(x).strip() for x in rows[hi]]; g = h.index

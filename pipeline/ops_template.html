@@ -182,8 +182,8 @@ tbody tr:hover{background:color-mix(in srgb,var(--lime) 10%,transparent)}
     <h3 class="sec">المحصّل من التنفيذ القضائي <span id="ec-d"></span></h3>
     <div class="kpis" id="ec-k"></div>
     <div class="grid">
-      <div class="p"><h2>المحصّل حسب البند</h2><div class="h">مليون ريال · إيفاء (حساب الوزارة) يُحسب على الجزاءات، والتحويلات لحساب الأمانة تُصنّف بالسند</div><div class="scroll" id="ec-items"></div></div>
-      <div class="p"><h2>محصّل إيفاء حسب البلدية</h2><div class="h">من كشوفات حساب الوزارة · مليون ريال</div><div class="scroll" id="ec-ifaa"></div></div>
+      <div class="p"><h2>المحصّل حسب البند</h2><div class="h">مليون ريال · إيفاء يُحسب على الجزاءات، وتحويلات التنفيذ على حساب الأمانة تُصنّف حسب السند من ملف العمل المشترك</div><div class="scroll" id="ec-items"></div></div>
+      <div class="p"><h2>محصّل إيفاء 2026 شهرياً</h2><div class="h">كشوفات حساب الوزارة حتى 29-10 · بعدها الزيادة في المحوّل من تقرير طلبات إيفاء · مليون ريال</div><div class="scroll" id="ec-ifaa"></div></div>
     </div>
     <h3 class="sec">طلبات التنفيذ في إيفاء <span id="ef-d"></span></h3>
     <div class="kpis" id="ef-k"></div>
@@ -371,24 +371,30 @@ const EF_C={'صدر أمر التنفيذ':'var(--teal)','إفصاح':'#5aa9a0',
 let efTop=15;
 function excol(fe){
   const C=D.excol;if(!C){$('ec-k').innerHTML='<div class="empty">لا يوجد احتساب</div>';return}
-  $('ec-d').textContent='آخر احتساب حتى '+fd(C.asof);
-  const wa=fe===''||fe==='A',wb=fe===''||fe==='B';const one=fe!==''&&fe!=='A'&&fe!=='B';
-  const IT=C.items.map(([n,a,b])=>[n,wa?a:0,wb?b:0]);
-  const ta=IT.reduce((t,x)=>t+x[1],0),tb=IT.reduce((t,x)=>t+x[2],0),cls=ta+tb,nc=fe===''?C.nocls:0,tot=cls+nc;
-  const IF=C.ifaa.map(([m,g,c0,c1])=>({m,e:g==='الأمانة'?0:1,ent:(()=>{const n=m.replace('امانة','').trim();return g==='الأمانة'?0:D.ents.findIndex((x,i)=>i>0&&x.replace('بلدية ','').replace(/ى/g,'ي').replace(/ه$/,'ة')===n.replace('بلدية محافظة ','').replace('بلدية ','').replace(/ى/g,'ي').replace(/ه$/,'ة'))})(),c0,c1}));
-  const IFf=IF.filter(x=>fe===''||(fe==='A'?x.e===0:fe==='B'?x.e===1:x.ent===+fe));
-  const ifs=IFf.reduce((t,x)=>t+x.c1,0);
-  $('ec-k').innerHTML=one?kpi('محصّل إيفاء 2026',M(ifs),'من كشوفات حساب الوزارة','var(--dg)')+`<div class="k" style="--c:var(--mut)"><div class="l">التصنيف حسب البند</div><div class="s" style="margin-top:6px">متاح على مستوى الأمانة والبلديات مجتمعة فقط</div></div>`:
-    kpi('إجمالي المحصّل من التنفيذ',M(tot),fe===''?'شامل غير المصنّف':'المصنّف فقط','var(--dg)')+
-    kpi('الأمانة',M(ta),P(ta/cls)+' من المصنّف','var(--teal)')+
-    kpi('البلديات',M(tb),P(tb/cls)+' من المصنّف','#7fb236')+
-    (fe===''?kpi('بلا بند',M(nc),'تحويلات لم تُربط بسند بعد','var(--amb)')+kpi('نسبة المصنّف',P(cls/tot),'من إجمالي المحصّل',cls/tot>=.95?'var(--ok)':'var(--amb)',''):'');
-  const mi=Math.max(...IT.map(x=>x[1]+x[2]),1);
-  $('ec-items').innerHTML=one?'<div class="empty">التصنيف حسب البند متاح للأمانة والبلديات مجتمعة</div>':table([{t:'البند'},{t:'الأمانة',n:1},{t:'البلديات',n:1},{t:'الإجمالي',n:1},{t:''}],
-    IT.filter(x=>x[1]+x[2]>0).map(([n,a,b])=>[esc(n),M(a),M(b),M(a+b),barc(a+b,mi)]),['الإجمالي المصنّف',M(ta),M(tb),M(cls),'']);
-  const mf=Math.max(...IFf.map(x=>x.c1),1);
-  $('ec-ifaa').innerHTML=table([{t:'الجهة'},{t:'ترحيل 31-12-2025',n:1},{t:'محصّل 2026',n:1},{t:''}],
-    IFf.map(x=>[esc(x.ent>0?D.ents[x.ent]:x.e===0?'الأمانة':x.m),M(x.c0),M(x.c1),barc(x.c1,mf)]),['الإجمالي',M(IFf.reduce((t,x)=>t+x.c0,0)),M(ifs),'']);
+  $('ec-d').textContent='آخر احتساب حتى '+fd(C.asof)+(C.asof_note?' · '+C.asof_note:'');
+  const wa=fe===''||fe==='A',wb=fe===''||fe==='B',one=fe!==''&&fe!=='A'&&fe!=='B';
+  const isV=n=>/ضريبة/.test(n);
+  const IT=C.items.map(([n,a,b,u])=>[n,wa?a:0,wb?b:0,fe===''?(u||0):0]);
+  const net=IT.filter(x=>!isV(x[0])),vat=IT.filter(x=>isV(x[0])).reduce((t,x)=>t+x[1]+x[2]+x[3],0);
+  const ta=net.reduce((t,x)=>t+x[1],0),tb=net.reduce((t,x)=>t+x[2],0),tu=net.reduce((t,x)=>t+x[3],0),cls=ta+tb+tu;
+  const NC=Array.isArray(C.nocls)?C.nocls:[0,0,C.nocls||0];const nc=(wa?NC[0]:0)+(wb?NC[1]:0)+(fe===''?NC[2]:0);const tot=cls+nc;
+  if(one){$('ec-k').innerHTML=`<div class="k" style="--c:var(--mut)"><div class="l">المحصّل من التنفيذ القضائي</div><div class="s" style="margin-top:6px">الاحتساب متاح للأمانة والبلديات مجتمعة فقط — اختاري «الأمانة» أو «البلديات (مجتمعة)»</div></div>`;$('ec-items').innerHTML='';$('ec-ifaa').innerHTML='';return}
+  $('ec-k').innerHTML=
+    kpi('إجمالي المحصّل من التنفيذ',M(tot),'صافي بدون الضريبة · شامل بلا بند','var(--dg)')+
+    kpi('الأمانة',M(ta+(wa?NC[0]:0)),'','var(--teal)')+
+    kpi('البلديات',M(tb+(wb?NC[1]:0)),'','#7fb236')+
+    kpi('بلا بند',M(nc),'تحويلات لم تُربط بسند بعد','var(--amb)')+
+    kpi('نسبة المصنّف',P(cls/tot),'من إجمالي المحصّل',cls/tot>=.95?'var(--ok)':'var(--amb)','')+
+    (vat?kpi('ضريبة القيمة المضافة',M(vat),'محصّلة مع التنفيذ · خارج الإجمالي','var(--mut)'):'');
+  const mi=Math.max(...net.map(x=>x[1]+x[2]+x[3]),1);
+  $('ec-items').innerHTML=table([{t:'البند'},{t:'الأمانة',n:1},{t:'البلديات',n:1},{t:'غير محددة',n:1},{t:'الإجمالي',n:1},{t:''}],
+    net.filter(x=>x[1]+x[2]+x[3]>0).sort((a,b)=>(b[1]+b[2]+b[3])-(a[1]+a[2]+a[3])).map(([n,a,b,u])=>[esc(n),M(a),M(b),M(u),M(a+b+u),barc(a+b+u,mi)]).concat(nc?[['بلا بند',M(wa?NC[0]:0),M(wb?NC[1]:0),M(fe===''?NC[2]:0),M(nc),'']]:[]),
+    ['الإجمالي',M(ta+(wa?NC[0]:0)),M(tb+(wb?NC[1]:0)),M(tu+(fe===''?NC[2]:0)),M(tot),'']);
+  const IM=(C.ifaa_m||[]).map(([p,s,a,b])=>[p,s,wa?a:0,wb?b:0]),mf=Math.max(...IM.map(x=>x[2]+x[3]),1);
+  const SR=(C.src||[]).map(([n,a,b,u])=>[esc(n),M(wa?a:0),M(wb?b:0),M(fe===''?u:0),M((wa?a:0)+(wb?b:0)+(fe===''?u:0))]);
+  $('ec-ifaa').innerHTML=table([{t:'الفترة'},{t:'المصدر'},{t:'الأمانة',n:1},{t:'البلديات',n:1},{t:'الإجمالي',n:1},{t:''}],
+    IM.map(([p,s,a,b])=>[esc(p),esc(s),M(a),M(b),M(a+b),barc(a+b,mf)]),['إجمالي إيفاء 2026','',M(IM.reduce((t,x)=>t+x[2],0)),M(IM.reduce((t,x)=>t+x[3],0)),M(IM.reduce((t,x)=>t+x[2]+x[3],0)),''])
+    +(SR.length?'<h4 style="margin:14px 0 4px;color:var(--dg2)">مصادر الاحتساب</h4>'+table([{t:'المصدر'},{t:'الأمانة',n:1},{t:'البلديات',n:1},{t:'غير محددة',n:1},{t:'الإجمالي',n:1}],SR):'');
 }
 
 function trf(fe){
@@ -509,7 +515,8 @@ const INFO={
  'مرفوعة في إيفاء':'المبلغ المطلوب في طلبات إيفاء ناقص المحوّل لحساب الجهة، منسوب لسنة الفاتورة الأصلية.',
  'مطالبات تحت التنفيذ':'مطالبات المنصات المشتركة (عقود وأحكام) التي لم تُسدَّد، عدا غير المقبول.',
  'حُصّلت عبر التنفيذ':'المحوّل لحساب الجهة من إيفاء (تراكمي) + المطالبات المسددة في المنصات المشتركة.',
- 'إجمالي المحصّل من التنفيذ':'آخر احتساب للمحصّل من التنفيذ القضائي: إيفاء من كشوفات حساب الوزارة (الجزاءات) + التحويلات لحساب الأمانة مصنّفة حسب السند.',
+ 'إجمالي المحصّل من التنفيذ':'المحصّل من التنفيذ القضائي 2026 بدون ضريبة القيمة المضافة: إيفاء (كشوفات حساب الوزارة حتى 29-10، ثم الزيادة في المحوّل من تقرير طلبات إيفاء) + تحويلات التنفيذ على حساب الأمانة من كشف الحساب، مصنّفة حسب السند.',
+ 'ضريبة القيمة المضافة':'الضريبة المحصّلة ضمن تحويلات التنفيذ، ولا تدخل في إجمالي المحصّل.',
  'بلا بند':'تحويلات وصلت لحساب الأمانة ولم تُربط بسند (عقد أو فاتورة) بعد.',
  'نسبة المصنّف':'المصنّف حسب البند ÷ إجمالي المحصّل من التنفيذ.',
  'طلبات التنفيذ':'عدد الطلبات في «تقرير طلبات التنفيذ - إيفاء».',

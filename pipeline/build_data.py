@@ -126,7 +126,7 @@ def paid26(df, kinds):
 bp = paid26(B, ['paid']); ap = paid26(A, ['paid'])
 bu = B[(B.kind == 'unpaid26') & (B.issue >= Y0)]
 au = A[(A.kind == 'unpaid_cancel') & (A.status.str.contains('غير'))]
-bc = B[(B.kind == 'cancel26')]; ac = A[(A.kind == 'unpaid_cancel') & (A.status.str.contains('ملغ'))]
+bc = B[(B.kind == 'cancel26')]; ac = A[(A.kind.isin(['unpaid_cancel', 'cancel_only'])) & (A.status.str.contains('ملغ'))].drop_duplicates(subset=['inv', 'acc', 'rev'])
 bo = B[(B.kind.isin(['paid_old', 'paid'])) & (B.issue < Y0) & (B.pay >= Y0)]
 ao = A[(A.kind == 'paid_old') & (A.pay >= Y0)]
 
