@@ -38,6 +38,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans Arabic"
 .tab:hover{color:var(--dg)}
 .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0}
 .filters label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mut);gap:3px}
+input[type=date]{font:inherit;font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
 select{font:inherit;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);min-width:150px}
 .tools{margin-inline-start:auto;display:flex;gap:8px}
 .tb{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--dg);background:var(--dg);color:#fff;border-radius:9px;padding:8px 14px;cursor:pointer}
@@ -150,7 +151,16 @@ td:first-child{white-space:nowrap}
     </div>
     <div class="grid one">
       <div class="p"><h2>حسب الجهة</h2><div class="h">مرتبة حسب المفوتر · نسبة التحصيل = (المحصّل + الرسم) ÷ (المحصّل + الرسم + غير المحصّل)</div><div class="scroll" id="r-ents"></div></div>
-      <div class="p"><h2>أكبر الفواتير غير المحصّلة لعام 2026</h2><div class="h">للمتابعة اليومية · تتبع الفلاتر أعلاه (عدا الشهر)</div><div class="scroll" id="r-top"></div><button class="more" id="r-more">عرض المزيد</button></div>
+      <div class="p"><h2>الفواتير غير المحصّلة لعام 2026</h2><div class="h">كل الفواتير غير المحصّلة، مرتبة من الأكبر · فلترة بتاريخ الإصدار والبلدية وحساب الإيراد · البند من الفلتر أعلاه</div>
+        <div class="filters" style="margin:8px 0 10px">
+          <label>من تاريخ<input type="date" id="u-d1" min="2025-12-31" value="2025-12-31"></label>
+          <label>إلى تاريخ<input type="date" id="u-d2" min="2025-12-31"></label>
+          <label>الجهة / البلدية<select id="u-ent"></select></label>
+          <label>حساب الإيراد<select id="u-acc"><option value="">الكل</option></select></label>
+          <button class="rst" id="u-rst" type="button">مسح</button>
+        </div>
+        <div class="note" id="u-sum" style="margin:0 0 6px"></div>
+        <div class="scroll" id="r-top"><div class="empty">جاري تحميل الفواتير…</div></div><button class="more" id="r-more">عرض المزيد</button></div>
     </div>
   </section>
 
@@ -292,11 +302,7 @@ function rev(){
   $('r-ents').innerHTML=table([{t:'الجهة'},{t:'المفوتر',n:1},{t:'المحصّل',n:1},{t:'الرسم',n:1},{t:'غير المحصّل',n:1},{t:'نسبة التحصيل',n:1},{t:'محصّل المديونيات',n:1},{t:''}],
     ER.map(([e,x])=>{const r=(x.p+x.f)/(x.p+x.f+x.u);return [elink(e,'r-ent'),M(x.p+x.u),M(x.p),M(x.f),M(x.u),`<span class="pc ${pcls(r)}">${P(r)}</span>`,M(x.o),barc(x.p+x.u,me)]}),
     ['الإجمالي',M(S.p+S.u),M(S.p),M(S.f),M(S.u),P(rate),M(S.o),'']);
-  // أكبر غير المحصّل
-  const T=D.topu.filter(r=>r[2]!==7&&entOk(fe,r[1])&&(fi===''||+fi===r[2]));
-  $('r-top').innerHTML=table([{t:'#'},{t:'رقم الفاتورة'},{t:'الجهة'},{t:'البند'},{t:'الحساب'},{t:'تاريخ الإصدار'},{t:'المبلغ (ريال)',n:1}],
-    T.slice(0,rTop).map((r,k)=>[k+1,esc(r[0]),esc(D.ents[r[1]]),esc(D.items[r[2]]),esc(r[3]),esc(r[5]),N(r[4])]));
-  $('r-more').hidden=T.length<=rTop;
+  unpaidList();
 }
 function monthChart(byM,m1,m2){
   const box=$('r-ch');
@@ -491,7 +497,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show
 ['d-ent','d-item','d-year'].forEach(i=>$(i).addEventListener('change',()=>{dTop=15;debt()}));
 ['e-ent','e-cat','e-st'].forEach(i=>$(i).addEventListener('change',()=>{efTop=15;exec()}));
 $('ef-more').addEventListener('click',()=>{efTop+=25;exec()});
-$('r-more').addEventListener('click',()=>{rTop+=25;rev()});
+$('r-more').addEventListener('click',()=>{rTop+=50;unpaidList()});
 $('d-more').addEventListener('click',()=>{dTop+=25;debt()});
 document.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>{
   const k=b.dataset.reset;document.querySelectorAll('#v-'+k+' select').forEach(s=>s.value=s.options[0].value);
@@ -675,6 +681,32 @@ document.addEventListener('click',e=>{
 });
 $('srch').addEventListener('submit',e=>{e.preventDefault();lookup($('q').value)});
 
+
+/* ---------- قائمة الفواتير غير المحصّلة (كاملة) ---------- */
+let UP=null,UPL=false;
+async function loadUnpaid(){
+  if(UP||UPL)return;UPL=true;
+  try{UP=await gz('lk/unpaid.txt');
+    const used=[...new Set(UP.rows.map(r=>r[3]))].sort((a,b)=>UP.acc[a].localeCompare(UP.acc[b],'ar'));
+    $('u-acc').innerHTML='<option value="">الكل</option>'+used.map(i=>`<option value="${i}">${esc(UP.acc[i])}</option>`).join('');
+    const mx=Math.max(...UP.rows.map(r=>r[5]));const s6=String(mx).padStart(6,'0');$('u-d2').value=`20${s6.slice(0,2)}-${s6.slice(2,4)}-${s6.slice(4,6)}`;
+  }catch(e){$('r-top').innerHTML=`<div class="empty">${e&&e.http===404?'قائمة الفواتير متاحة على رابط Claude فقط':'تعذّر تحميل قائمة الفواتير'}</div>`;$('r-more').hidden=true;$('u-sum').textContent=''}
+  UPL=false;unpaidList();
+}
+function unpaidList(){
+  if(!UP){if(!UPL)loadUnpaid();return}
+  const fi=$('r-item').value,fe=$('u-ent').value,fa=$('u-acc').value;
+  const dd=v=>v?+v.replace(/-/g,'').slice(2):0,d1=dd($('u-d1').value)||0,d2=dd($('u-d2').value)||999999;
+  const T=UP.rows.filter(r=>entOk(fe,r[1])&&(fi===''||+fi===r[2])&&(fa===''||+fa===r[3])&&r[5]>=d1&&r[5]<=d2);
+  const tot=T.reduce((t,r)=>t+r[4],0),ni=new Set(T.map(r=>r[0])).size;
+  $('u-sum').innerHTML=`<b>${N(ni)}</b> فاتورة · <b>${R2(tot)}</b> ريال (${M(tot)} مليون)`;
+  $('r-top').innerHTML=table([{t:'#'},{t:'رقم الفاتورة'},{t:'الجهة'},{t:'البند'},{t:'حساب الإيراد'},{t:'تاريخ الإصدار'},{t:'المصدر'},{t:'المبلغ (ريال)',n:1}],
+    T.slice(0,rTop).map((r,k)=>[k+1,qn(r[0]),esc(D.ents[r[1]]),esc(D.items[r[2]]),esc(UP.acc[r[3]]),fdd(r[5]),r[6]?'الأمانة':'بلدي',R2(r[4])]));
+  $('r-more').hidden=T.length<=rTop;
+}
+['u-d1','u-d2','u-ent','u-acc'].forEach(i=>$(i).addEventListener('change',()=>{rTop=15;unpaidList()}));
+$('u-rst').addEventListener('click',()=>{$('u-d1').value='2025-12-31';$('u-ent').value='';$('u-acc').value='';if(UP){const s6=String(Math.max(...UP.rows.map(r=>r[5]))).padStart(6,'0');$('u-d2').value=`20${s6.slice(0,2)}-${s6.slice(2,4)}-${s6.slice(4,6)}`}rTop=15;unpaidList()});
+
 /* ---------- التنزيل والطباعة ---------- */
 const TABN={rev:'الإيرادات',debt:'المديونيات',exec:'التنفيذ القضائي'};
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
@@ -737,7 +769,7 @@ document.querySelectorAll('[data-xls]').forEach(b=>b.addEventListener('click',()
 document.querySelectorAll('[data-prn]').forEach(b=>b.addEventListener('click',()=>toPrint(b.dataset.prn,b)));
 
 fetch('data.json').then(r=>r.json()).then(d=>{
-  D=d;dates();revInit();debtInit();execInit();addPanelInfo();
+  D=d;opts($('u-ent'),entOpts());dates();revInit();debtInit();execInit();addPanelInfo();
   const h=location.hash.slice(1);show(VIEWS[h]?h:'rev');
 }).catch(()=>{document.querySelector('.wrap').insertAdjacentHTML('beforeend','<div class="empty">تعذّر تحميل البيانات</div>')});
 }
