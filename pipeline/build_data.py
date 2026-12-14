@@ -365,7 +365,7 @@ data = {
     'acc': [[s, n] for (s, n), _ in sorted(ACC.items(), key=lambda kv: kv[1])],
     'plat': [p for p, _ in sorted(PLAT.items(), key=lambda kv: kv[1])],
     'dstate': DSTATE, 'trf': TRF, 'eefaa': EF, 'eftop': EFTOP, 'excol': EXCOL, 'rev': R, 'topu': TOPU, 'debt': DEBT, 'topd': TOPD, 'struck': STRUCK, 'exec': EXEC,
-    'dates': {'rev': ASOF_REV.strftime('%Y-%m-%d'), 'debt': cfg['debt_date'], 'exec': cfg['exec_date'], 'eefaa': cfg.get('eefaa_date', ''), 'built': cfg['built']},
+    'dates': {'rev': ASOF_REV.strftime('%Y-%m-%d'), 'debt': cfg['debt_date'], 'exec': cfg['exec_date'], 'eefaa': cfg.get('eefaa_date', ''), **cfg.get('dates_extra', {}), 'built': cfg['built']},
     'fee_rule': '15/85 من مبلغ الإيراد على محصل فواتير بلدي 2026 (عدا الاستثمار والتأجير المؤقت والجزاءات وبيع الوثائق)',
 }
 json.dump(data, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

@@ -91,7 +91,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--lime) 10%,transparent)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 14px;margin-top:8px}
 .kv div{border-bottom:1px solid var(--line);padding:5px 0;font-size:14px}
 .kv span{display:block;color:var(--mut);font-size:12px}
-.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:600;background:var(--track)}
+.badge{white-space:nowrap;display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:600;background:var(--track)}
 .badge.ok{background:#dff3e6;color:#16673e}.badge.w{background:#fff1d6;color:#8a5a00}.badge.bad{background:#fde8e6;color:#9b2b24}
 [hidden]{display:none!important}
 .clk{cursor:pointer}.clk:hover{background:color-mix(in srgb,var(--lime) 14%,transparent)}
@@ -249,11 +249,32 @@ function table(cols,rows,tot,rattr){
 const barc=(v,max,c)=>`<div class="bar"><i style="width:${max>0?Math.max(0,Math.min(100,v/max*100)):0}%;${c?'background:'+c:''}"></i></div>`;
 
 /* ---------- تواريخ التحديث ---------- */
+const SRCS_INFO=[
+ {k:'rev',n:'تقارير بلدي (مكين) — الفواتير المحصّلة',f:'بيان تفصيلي بالفواتير: الأرباع (محصّل 2026)، ومحصّل فواتير سنوات سابقة',r:'كل فاتورة بلدي مسددة: رقمها، البلدية، حساب الإيراد، مبلغ الإيراد، تاريخ الإصدار والدفع',t:'المحصّل من فواتير 2026 والرسم البلدي (15/85)، والمحصّل من مديونيات سنوات سابقة، حسب البند والبلدية والشهر',tab:'الإيرادات · البحث'},
+ {k:'rev',n:'تقرير بلدي (مكين) — مفوتر 2026 غير محصّل',f:'بيان تفصيلي بالفواتير: غير المسدد',r:'فواتير 2026 الصادرة ولم تُسدَّد',t:'غير المحصّل ونسبة التحصيل، وقائمة الفواتير غير المحصّلة، ومديونيات 2026 القائمة',tab:'الإيرادات · المديونيات · البحث'},
+ {k:'rev',n:'مفوتر الأمانة (داش بورد الإيرادات)',f:'فواتير الأمانة بجميع الحالات + سنوات سابقة محصّلة في 2026',r:'فواتير الأمانة الداخلية: البند وتصنيفه وحالة السداد والتواريخ',t:'محصّل وغير محصّل الأمانة، والمحصّل من فواتير سابقة، حسب البند',tab:'الإيرادات · البحث'},
+ {k:'debt',n:'ملف المديونيات المدموج',f:'المديونيات (مفوتر بلدي + مفوتر الأمانة) مصنّفة',r:'الفواتير الصادرة قبل 2026 ولم تُسدَّد، مصنّفة حسب البند والجهة وسنة الإصدار',t:'مديونيات فواتير قائمة لسنوات ما قبل 2026',tab:'المديونيات'},
+ {k:'cancel',n:'تقارير بلدي — الفواتير الملغاة',f:'فواتير ملغاة 2026 + ملغاة قبل 2026',r:'الفواتير الملغاة وسبب الإلغاء ورقم مخالفة إيفاء',t:'الفواتير الملغاة للرفع لديوان المظالم، وربطها بطلبات إيفاء: ملغاة ولم تُرفع / مرفوعة / حُصّلت',tab:'المديونيات · البحث'},
+ {k:'eefaa',n:'تقرير طلبات التنفيذ — إيفاء',f:'تقرير طلبات التنفيذ - إيفاء',r:'كل طلب تنفيذ لمخالفة: الحالة، المطلوب، المدفوع، المحوّل لحساب الجهة (تراكمي، بدون تاريخ تحويل)',t:'المرفوعة في إيفاء ولم تُحوّل، والمحوّل منسوباً لسنة الفاتورة، ومراحل الطلبات، والمدفوع ولم يُحوّل',tab:'التنفيذ القضائي · المديونيات · البحث'},
+ {k:'exec',n:'المطالبات المالية — ملفات العمل المشتركة',f:'المطالبات المالية 2 · المطالبات المالية - ينبع',r:'طلبات تنفيذ العقود والأحكام عبر المنصات المشتركة وحالتها ومبلغها',t:'مطالبات تحت التنفيذ والمسددة، وقوائم المطالبات حسب الحالة والنوع',tab:'التنفيذ القضائي · المديونيات · البحث'},
+ {k:'bank',n:'المحوّل للحساب البنكي من التنفيذ — ملف العمل المشترك',f:'المحول للحساب البنكي من تنفيذ القضائي - ملف عمل مشترك',r:'تحويلات التنفيذ على حساب الأمانة: التاريخ، رقم التنفيذ، المبلغ، البند',t:'البند وتاريخ التحويل لطلبات المنصات المشتركة في البحث',tab:'البحث'},
+ {k:'excol',n:'احتساب المحصّل من التنفيذ القضائي 2026',f:'المحصل من التنفيذ القضائي 2026 حسب البند (كشف حساب الأمانة + كشوفات الوزارة + إيفاء)',r:'المحصّل من التنفيذ القضائي 2026 حسب البند والجهة ومصدره',t:'المحصّل من التنفيذ القضائي في تبويب التنفيذ، والقيمة في البطاقة التنفيذية',tab:'التنفيذ القضائي'}];
+const ageOf=s=>Math.floor((TODAY-new Date(s+'T00:00:00'))/864e5);
+const fdx=s=>s?s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4):'—';
 function dates(){
-  const f=s=>{const d=new Date(s+'T00:00:00');return {d,t:`${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`,age:Math.floor((TODAY-d)/864e5)}};
-  const it=[['الإيرادات',D.dates.rev],['المديونيات',D.dates.debt],['تقرير إيفاء',D.dates.eefaa],['المطالبات المالية',D.dates.exec]].filter(x=>x[1]).map(([n,s])=>({n,...f(s)}));
-  const last=f(D.dates.built);
-  $('dates').innerHTML=`<div class="dt"><b>آخر تحديث للوحة</b> ${last.t}</div>`+it.map(x=>`<div class="dt ${x.age>35?'old':''}" title="${x.age>35?'البيانات أقدم من شهر — ارفع أحدث ملف':''}"><i></i><b>${x.n}</b> بيانات حتى ${x.t} <small>${x.age<=0?'اليوم':x.age===1?'أمس':'قبل '+x.age+' يوم'}</small></div>`).join('');
+  const ks=SRCS_INFO.map(x=>D.dates[x.k]).filter(Boolean);
+  const old=SRCS_INFO.filter(x=>D.dates[x.k]&&ageOf(D.dates[x.k])>35).length;
+  $('dates').innerHTML=`<div class="dt"><b>تواريخ التحديث</b> آخر تحديث للوحة ${fdx(D.dates.built)} <button class="inf" id="dt-inf" aria-label="تفاصيل التحديث">؟</button></div>`
+    +`<div class="dt"><i></i>أحدث بيانات: ${fdx(ks.sort().slice(-1)[0])}</div>`
+    +(old?`<div class="dt old"><i></i>${old} من التقارير أقدم من شهر</div>`:'');
+  $('dt-inf').addEventListener('click',e=>{e.stopPropagation();openM(`<h3>تواريخ التحديث</h3>
+    <div class="note" style="margin-top:2px">آخر تحديث للوحة: <b>${fdx(D.dates.built)}</b> · لكل تقرير: البيانات حتى أي تاريخ، وماذا يمثل، وماذا نأخذ منه.</div>`+
+    table([{t:'التقرير'},{t:'البيانات حتى'},{t:'يمثّل'},{t:'نأخذ منه'},{t:'يظهر في'}],
+      SRCS_INFO.map(x=>{const d=D.dates[x.k],a=d?ageOf(d):null;
+        return [`<b>${esc(x.n)}</b><br><small style="color:var(--mut)">${esc(x.f)}</small>`,
+          d?`<span class="badge ${a>35?'w':'ok'}">${fdx(d)}</span><br><small style="color:var(--mut)">${a<=0?'اليوم':a===1?'أمس':a===2?'قبل يومين':'قبل '+a+(a<=10?' أيام':' يوماً')}</small>`:'—',
+          esc(x.r),esc(x.t),esc(x.tab)]}))+
+    '<div class="note">العلامة البرتقالية: التقرير أقدم من شهر ويحتاج تحديث.</div>')});
 }
 
 /* ---------- الإيرادات ---------- */
